@@ -31,8 +31,8 @@ const en: ResumeProject[] = [
   },
   {
     slug: 'utilitymax', title: 'UtilityMax', company: 'Signerlabs', category: 'FINANCIAL PLANNING · API', period: 'Aug 2024 — Aug 2025', role: 'Backend owner · Full-Stack Engineer',
-    summary: 'A financial-planning product for exploring lifetime cash flow, financial health, social-security coverage, and portfolio scenarios.',
-    architecture: 'A Hono API validates structured financial inputs with Zod, assembles saved profile data, and composes separate lifetime cash-flow, financial-health, and social-security analyses. Drizzle and PostgreSQL/Aurora provide relational persistence; the deployment documentation describes Lambda/API Gateway and SNS, SES, and S3 integrations.',
+    summary: 'A personal financial-planning service that turns income, assets, spending, work history, and retirement assumptions into lifetime cash-flow, financial-health, and social-security reports.',
+    architecture: 'The Hono API validates submitted financial inputs with Zod and converts saved profiles into the shared UserInput model. Separate services calculate lifetime cash flow, financial health, and social security; a comprehensive route combines their reports and yearly trajectories. JWT protects API access, while Drizzle and PostgreSQL persist user profiles. Node.js and Docker Compose support local development.',
     stack: ['TypeScript', 'Hono', 'Zod', 'Drizzle ORM', 'PostgreSQL', 'AWS'], featuredRank: 3, caseStudy: 'utilitymax',
   },
   {
@@ -187,9 +187,9 @@ const zh: ResumeProject[] = [
     stack: ['React Native', 'Expo', 'Hono', 'tRPC', 'Drizzle', 'PostgreSQL', 'AWS Lambda'], url: 'https://brushmo.com/', featuredRank: 2,
   },
   {
-    slug: 'utilitymax', title: 'UtilityMax（效度家）', company: 'Signerlabs', category: '财务规划 · API', period: '2024年8月 — 2025年8月', role: '后端负责人 · 全栈工程师',
-    summary: '一款财务规划产品，用于分析终身现金流、财务健康、社保保障和投资组合情景。',
-    architecture: 'Hono API 使用 Zod 校验结构化财务输入、装配已保存的用户档案，并组合终身现金流、财务健康和社保分析。Drizzle 与 PostgreSQL/Aurora 提供关系型数据持久化；部署文档描述了 Lambda/API Gateway 及 SNS、SES、S3 集成。',
+    slug: 'utilitymax', title: '效度家', company: 'Signerlabs', category: '财务规划 · API', period: '2024年8月 — 2025年8月', role: '后端负责人 · 全栈工程师',
+    summary: '面向个人用户的财务规划服务，根据收入、资产、支出、工作经历和退休假设，生成终身现金流、财务健康与社保分析报告。',
+    architecture: 'Hono API 使用 Zod 校验新提交的财务资料，并将已保存档案转换为共享的 UserInput。终身现金流、财务健康和社保分析由独立服务计算，再由综合接口组合报告与年度轨迹。JWT 用于 API 身份认证；Drizzle 与 PostgreSQL 持久化用户档案，Node.js 和 Docker Compose 支持本地开发。',
     stack: ['TypeScript', 'Hono', 'Zod', 'Drizzle ORM', 'PostgreSQL', 'AWS'], featuredRank: 3, caseStudy: 'utilitymax',
   },
   {
