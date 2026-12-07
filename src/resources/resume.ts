@@ -16,9 +16,11 @@ export const resumeByLocale: Record<Locale, {
     education: 'Zhongkai University of Agriculture and Engineering',
     skills: [
       { label: 'Frontend', value: 'React, Next.js, Vue.js, Nuxt.js, TypeScript, JavaScript' },
-      { label: 'Full-stack', value: 'Node.js, Python, FastAPI, Hono, Firebase, Supabase' },
-      { label: 'Cross-platform', value: 'React Native, Expo, Electron, uni-app' },
-      { label: 'Cloud & delivery', value: 'AWS, Docker, PostgreSQL' },
+      { label: 'Backend & APIs', value: 'Node.js, Python, FastAPI, Hono' },
+      { label: 'Mobile & cross-platform', value: 'React Native, Expo, uni-app' },
+      { label: 'Desktop', value: 'Electron' },
+      { label: 'Cloud & DevOps', value: 'AWS, Cloudflare, Docker' },
+      { label: 'Databases & backend services', value: 'PostgreSQL, Firebase, Supabase' },
     ],
   },
   'zh-CN': {
@@ -32,9 +34,11 @@ export const resumeByLocale: Record<Locale, {
     education: '仲恺农业工程学院',
     skills: [
       { label: '前端', value: 'React、Next.js、Vue.js、Nuxt.js、TypeScript、JavaScript' },
-      { label: '全栈', value: 'Node.js、Python、FastAPI、Hono、Firebase、Supabase' },
-      { label: '跨端', value: 'React Native、Expo、Electron、uni-app' },
-      { label: '云与交付', value: 'AWS、Docker、PostgreSQL' },
+      { label: '后端与 API', value: 'Node.js、Python、FastAPI、Hono' },
+      { label: '移动端与跨端', value: 'React Native、Expo、uni-app' },
+      { label: '桌面端', value: 'Electron' },
+      { label: '云与 DevOps', value: 'AWS、Cloudflare、Docker' },
+      { label: '数据库与后端服务', value: 'PostgreSQL、Firebase、Supabase' },
     ],
   },
 };
