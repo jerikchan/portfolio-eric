@@ -1,0 +1,8 @@
+import ProjectOutline from '@/components/project-outline';
+import { getProjectMetadata } from '@/lib/project-metadata';
+import { getResumeProject } from '@/resources/resume-projects';
+
+const project = getResumeProject('en', 'web-playable-sdk');
+export const metadata = getProjectMetadata(project);
+
+<ProjectOutline slug="web-playable-sdk" locale="en" />

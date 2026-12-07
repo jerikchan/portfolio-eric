@@ -1,0 +1,8 @@
+import ProjectOutline from '@/components/project-outline';
+import { getProjectMetadata } from '@/lib/project-metadata';
+import { getResumeProject } from '@/resources/resume-projects';
+
+const project = getResumeProject('zh-CN', 'utilitymax');
+export const metadata = getProjectMetadata(project);
+
+<ProjectOutline slug="utilitymax" locale="zh-CN" />
