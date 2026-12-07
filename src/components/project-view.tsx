@@ -11,7 +11,7 @@ export default function ProjectView({ project, locale }: { project: ProjectData;
   const basePath = locale === 'en' ? '' : '/zh-CN';
   const jsonLd = {
     '@context': 'https://schema.org', '@type': 'Article', headline: metadata.title,
-    description: metadata.description, author: { '@type': 'Person', name: 'Zhuoli Chen' },
+    description: metadata.description, author: { '@type': 'Person', name: 'Eric Chan' },
     url: `${baseURL}${basePath}/projects/${slug}`,
     ...(metadata.image ? { image: `${baseURL}${metadata.image}` } : {}),
   };

@@ -508,6 +508,11 @@ function FileReferences({ files, label }: { files: string[]; label: string }) {
   </details>;
 }
 
+export function getMunchProjectExperience(locale: Locale) {
+  const copy = copyByLocale[locale];
+  return { description: copy.projectDescription, responsibilities: copy.responsibilities };
+}
+
 export default function MunchCaseStudy({ locale }: { locale: Locale }) {
   const project = getResumeProject(locale, 'munch');
   const copy = copyByLocale[locale];

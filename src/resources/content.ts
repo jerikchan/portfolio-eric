@@ -26,10 +26,10 @@ export const contentByLocale = {
     skills: { title: 'Technical Toolkit', intro: 'A practical toolkit shaped by years of product development across frontend platforms and full-stack applications.' },
     projects: {
       featuredLabel: 'SELECTED PROJECTS / 01', featuredTitle: 'Selected work.',
-      featuredIntro: 'GitHub profile selections that also appear in my resume.',
+      featuredIntro: 'Representative work across AI products, cross-platform apps, and financial services.',
       indexLabel: 'RESUME PROJECTS', indexTitle: 'Work across my career.',
       indexIntro: 'The project list follows my resume. Repository structure and dependencies add implementation context where available.',
-      goal: 'Product outline', architecture: 'Architecture and technical scope', role: 'Role', period: 'Period', company: 'Company',
+      goal: 'Product outline', architecture: 'Architecture and technical scope', directoryMap: 'Project directory map', role: 'Role', period: 'Period', company: 'Company',
       all: 'All projects', read: 'View project outline',
     },
     about: {
@@ -44,7 +44,7 @@ export const contentByLocale = {
     footer: 'Designed and built with care.',
     resume: {
       title: 'Resume', role: 'Frontend & Full-Stack Engineer · Guangzhou, China', summaryLabel: 'SUMMARY',
-      summary: 'Engineer with 9+ years of product development experience across visual website builders, frontend platforms, AI products, SaaS, desktop, and mobile applications.',
+      summary: profileCopy.en.summary,
       experience: 'EXPERIENCE', projects: 'SELECTED PROJECTS', skills: 'TECHNICAL SKILLS', education: 'EDUCATION',
       degree: 'Bachelor of Engineering, Internet of Things · 2013 — 2017', back: 'Back home', consultant: 'Consultant profile', interviewPractice: 'Interview practice',
     },
@@ -66,10 +66,10 @@ export const contentByLocale = {
     skills: { title: '技术能力', intro: '多年产品开发实践中形成的技术工具集，涵盖前端平台和全栈应用。' },
     projects: {
       featuredLabel: '精选项目 / 01', featuredTitle: '代表项目。',
-      featuredIntro: 'GitHub 个人主页精选且同时列入简历的项目。',
+      featuredIntro: '涵盖 AI 产品、跨端应用与财务规划服务的代表项目。',
       indexLabel: '简历项目一览', indexTitle: '职业经历中的项目。',
       indexIntro: '项目清单以简历为准；有对应仓库时，结合代码结构和依赖补充实现线索。',
-      goal: '项目简介', architecture: '架构与技术范围', role: '参与角色', period: '时间', company: '公司',
+      goal: '项目简介', architecture: '架构与技术范围', directoryMap: '项目目录概览', role: '参与角色', period: '时间', company: '公司',
       all: '全部项目', read: '查看项目大纲',
     },
     about: {
@@ -84,7 +84,7 @@ export const contentByLocale = {
     footer: '用心设计与开发。',
     resume: {
       title: '简历', role: '前端及全栈工程师 · 中国广州', summaryLabel: '个人简介',
-      summary: '拥有 9 年以上产品开发经验，经历涵盖可视化建站、前端平台、AI 产品、SaaS、桌面端和移动应用。',
+      summary: profileCopy['zh-CN'].summary,
       experience: '工作经历', projects: '精选项目', skills: '技术能力', education: '教育经历',
       degree: '物联网工程学士 · 2013 — 2017', back: '返回首页', consultant: '顾问资料', interviewPractice: '面试准备',
     },

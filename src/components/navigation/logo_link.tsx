@@ -9,7 +9,7 @@ export default function LogoLink() {
       href={isChinese ? '/zh-CN' : '/'}
       className="text-sm font-semibold tracking-tight text-foreground hover:opacity-70"
     >
-      Zhuoli &#123; &#125;
+      Eric Chan &#123; &#125;
     </Link>
   );
 }

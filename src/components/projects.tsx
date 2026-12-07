@@ -13,13 +13,13 @@ export function ProjectCard({ metadata, slug, locale, featured = false }: {
 }) {
   const href = locale === 'en' ? `/projects/${slug}` : `/zh-CN/projects/${slug}`;
   return (
-    <article className={`group relative flex flex-col border border-border bg-background rounded-xl hover:border-border-subtle transition-colors ${featured ? 'p-6 sm:p-7' : 'p-5'}`}>
-      {featured && <div className="h-36 rounded-lg mb-5 bg-gradient-to-br from-amber-100 via-stone-100 to-emerald-100 dark:from-stone-800 dark:via-stone-900 dark:to-emerald-950 flex items-center justify-center"><span className="font-semibold text-3xl tracking-tight">{metadata.title}</span></div>}
-      <div className="flex items-start justify-between gap-3 mb-2">
-        <div><p className="text-[10px] tracking-widest uppercase text-muted-foreground mb-1">{metadata.category}</p>
-          <h3 className="text-lg font-semibold text-foreground"><Link href={href} className="after:absolute after:inset-0">{metadata.title}</Link></h3>
+    <article className={`group relative flex min-w-0 flex-col border border-border bg-background rounded-xl hover:border-border-subtle transition-colors ${featured ? 'p-6 sm:p-7' : 'p-5'}`}>
+      {featured && <div className="h-36 rounded-lg mb-5 bg-gradient-to-br from-amber-100 via-stone-100 to-emerald-100 dark:from-stone-800 dark:via-stone-900 dark:to-emerald-950 flex items-center justify-center"><span className="max-w-full break-words px-3 text-center font-semibold text-3xl tracking-tight">{metadata.title}</span></div>}
+      <div className={`mb-2 min-w-0 ${featured ? 'flex flex-col gap-1' : 'flex items-start justify-between gap-3'}`}>
+        <div className="min-w-0"><p className="text-[10px] tracking-widest uppercase text-muted-foreground mb-1">{metadata.category}</p>
+          <h3 className="break-words text-lg font-semibold text-foreground"><Link href={href} className="after:absolute after:inset-0">{metadata.title}</Link></h3>
         </div>
-        <span className="text-xs text-muted-foreground whitespace-nowrap">{metadata.period}</span>
+        <span className={`text-xs text-muted-foreground ${featured ? '' : 'whitespace-nowrap'}`}>{metadata.period}</span>
       </div>
       <p className="text-sm text-muted-foreground leading-relaxed mb-3">{metadata.goal}</p>
       <p className="text-xs text-muted-foreground leading-relaxed mb-4">{metadata.challenge}</p>
@@ -40,7 +40,7 @@ export default async function ProjectsSection({ id, locale = 'en' }: { id: strin
         <p className="text-sm font-mono text-muted-foreground mb-2 tracking-wide">{copy.featuredLabel}</p>
         <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">{copy.featuredTitle}</h2>
         <p className="text-muted-foreground mb-10 max-w-xl leading-relaxed">{copy.featuredIntro}</p>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 gap-5">
           {featured.map(({ metadata, slug }) => <ProjectCard key={slug} metadata={metadata} slug={slug} locale={locale} featured />)}
         </div>
         <div className="mt-20 mb-8 border-t border-border pt-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">

@@ -9,8 +9,8 @@ import type { Metadata } from 'next';
 export function getHomeMetadata(locale: Locale): Metadata {
   const path = locale === 'en' ? '/' : '/zh-CN';
   return buildPageMetadata({
-    title: locale === 'en' ? home.fullTitle : '陈卓力 — 前端及全栈工程师',
-    fullTitle: locale === 'en' ? home.fullTitle : '陈卓力 — 前端及全栈工程师',
+    title: locale === 'en' ? home.fullTitle : 'Eric Chan — 前端及全栈工程师',
+    fullTitle: locale === 'en' ? home.fullTitle : 'Eric Chan — 前端及全栈工程师',
     description: contentByLocale[locale].hero.tagline,
     path,
     openGraph: { type: 'profile', firstName: person.firstName, lastName: person.lastName, locale: locale === 'en' ? 'en_US' : 'zh_CN' },

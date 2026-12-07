@@ -1,4 +1,4 @@
-export default function jsonLd({ json }: { json: Object }) {
+export default function jsonLd({ json }: { json: object }) {
   return (
     <script
       type="application/ld+json"

@@ -1,4 +1,4 @@
-# Zhuoli Chen Portfolio
+# Eric Chan Portfolio
 
 A bilingual software developer portfolio built with Next.js 16, TypeScript, Tailwind CSS 4, and MDX. The site is statically exported and supports English and Simplified Chinese.
 

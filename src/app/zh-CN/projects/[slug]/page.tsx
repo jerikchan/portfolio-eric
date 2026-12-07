@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const { metadata } = await getProject(decodeURIComponent(slug), 'zh-CN');
   return buildPageMetadata({
-    title: metadata.title, fullTitle: `${metadata.title} — 陈卓力`, description: metadata.description,
+    title: metadata.title, fullTitle: `${metadata.title} — Eric Chan`, description: metadata.description,
     path: `/zh-CN/projects/${slug}`,
     openGraph: { type: 'article', authors: [person.name], tags: metadata.stack, section: metadata.category, locale: 'zh_CN', ...(metadata.image ? { images: [{ url: metadata.image }] } : {}) },
   });
@@ -24,6 +24,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
-  try { return <ProjectView project={await getProject(decodeURIComponent(slug), 'zh-CN')} locale="zh-CN" />; }
+  let project;
+  try { project = await getProject(decodeURIComponent(slug), 'zh-CN'); }
   catch { notFound(); }
+  return <ProjectView project={project} locale="zh-CN" />;
 }

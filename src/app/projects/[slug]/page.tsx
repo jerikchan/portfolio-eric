@@ -24,6 +24,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
-  try { return <ProjectView project={await getProject(decodeURIComponent(slug), 'en')} locale="en" />; }
+  let project;
+  try { project = await getProject(decodeURIComponent(slug), 'en'); }
   catch { notFound(); }
+  return <ProjectView project={project} locale="en" />;
 }

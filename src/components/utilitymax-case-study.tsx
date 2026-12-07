@@ -135,6 +135,11 @@ function ArchitectureDiagram({ copy }: { copy: Copy }) {
   </figure>;
 }
 
+export function getUtilityMaxProjectExperience(locale: Locale) {
+  const copy = copyByLocale[locale];
+  return { description: copy.description, responsibilities: copy.responsibilities };
+}
+
 export default function UtilityMaxCaseStudy({ locale }: { locale: Locale }) {
   const copy = copyByLocale[locale];
   const project = getResumeProject(locale, 'utilitymax');

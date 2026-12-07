@@ -5,7 +5,7 @@ export const profileCopy = {
     status: 'Available for work',
     availability: 'Immediate',
     languages: 'Cantonese (Native) · Mandarin (Fluent) · English (Fluent)',
-    reference: { company: '北京趣加科技股份有限公司', name: '重楼', role: 'Technical Lead' },
+    reference: { company: 'FunPlus', name: 'Lou Chong', role: 'Technical Lead' },
     tagline: 'Product-minded frontend and full-stack engineer with experience across SaaS, AI, desktop, and mobile products.',
     summary: 'Frontend and full-stack software engineer with several years of experience building SaaS, AI, and desktop products. My core technologies include React, React Native, Next.js, TypeScript, and Node.js. I translate business requirements into practical technical solutions, contribute to architectural decisions, and collaborate closely with product, design, and engineering teams. I have also led implementation, broken down complex work, and supported teammates through technical challenges. Recently, I have focused on how AI can improve product capabilities and engineering productivity, and I am looking for opportunities to help teams build better products and improve development processes.',
     introduction: [
@@ -24,7 +24,7 @@ export const profileCopy = {
     status: '求职中',
     availability: '可立即到岗',
     languages: '粤语（母语）· 普通话（流利）· 英语（流利）',
-    reference: { company: '北京趣加科技股份有限公司', name: '重楼', role: '技术负责人' },
+    reference: { company: 'FunPlus', name: 'Lou Chong', role: '技术负责人' },
     tagline: '拥有多年产品开发经验的前端及全栈工程师，参与过 SaaS、AI、桌面端和移动端产品。',
     summary: '我是 Eric，一名拥有多年 Web 前端及全栈开发经验的软件工程师，参与过 SaaS、AI 和桌面端产品开发。核心技术栈包括 React、React Native、Next.js、TypeScript 和 Node.js。我能够理解业务需求、将需求转化为技术方案并参与架构决策，也有推进技术实现、拆解任务和协助团队成员解决技术问题的经验。近期，我尤其关注 AI 如何提升产品能力和研发效率，并希望在新的机会中继续与团队协作、打造更好的产品。',
     introduction: [

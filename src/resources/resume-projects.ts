@@ -19,21 +19,21 @@ export type ResumeProject = {
 const en: ResumeProject[] = [
   {
     slug: 'klee', title: 'Klee', company: 'Signerlabs', category: 'AI · DESKTOP', period: '2024.08–2025.08',
-    summary: 'An open-source desktop client that brings multiple language models into one application.',
-    architecture: 'Electron desktop shell with a React interface. The repository contains an Electron application alongside Vite / React application code; the product supports local model workflows through Ollama.',
-    stack: ['Electron', 'React', 'Ollama', 'shadcn/ui'], url: 'https://github.com/signerlabs/Klee', featuredRank: 1,
+    summary: 'An Electron desktop AI client that brings cloud, custom, and local model providers into one workspace for chat, knowledge, notes, and model management.',
+    architecture: 'A React/Vite renderer coordinates provider and conversation settings, streaming chat, knowledge, and notes. Electron Main Process handles file access, model/kernel downloads, process lifecycle, and app updates over IPC. Model paths include cloud/custom providers, Ollama, imported local models, and a separately released Klee runtime.',
+    stack: ['Electron', 'React', 'Vite', 'TypeScript', 'Supabase', 'Ollama'], url: 'https://github.com/jerikchan/klee-app', featuredRank: 1,
   },
   {
     slug: 'brushmo', title: 'Brushmo', company: 'Signerlabs', category: 'HEALTHCARE · MOBILE · API', period: '2024.08–2025.08',
-    summary: 'A dental-practice management product spanning a mobile app and server-side workflows.',
-    architecture: 'The repository is a full-stack monorepo: Expo / React Native mobile application, Hono API, shared TypeScript packages, tRPC contracts, Zod validation, Drizzle data access, and PostgreSQL. The resume also lists AWS Lambda deployment.',
+    summary: 'An oral-health product with a consumer mobile app, Clinic and Admin web workspaces, and AI-assisted image analysis for teeth, food, oral-care products, and dental reports.',
+    architecture: 'A pnpm/Turborepo monorepo connects Expo and Vite clients to a Hono Lambda service through a shared tRPC AppRouter. Workspace packages provide Better Auth sessions, OpenAI-based analysis and retrieval, Drizzle/PostgreSQL persistence, and S3 file uploads.',
     stack: ['React Native', 'Expo', 'Hono', 'tRPC', 'Drizzle', 'PostgreSQL', 'AWS Lambda'], url: 'https://brushmo.com/', featuredRank: 2,
   },
   {
     slug: 'utilitymax', title: 'UtilityMax', company: 'Signerlabs', category: 'FINANCIAL PLANNING · API', period: 'Aug 2024 — Aug 2025', role: 'Backend owner · Full-Stack Engineer',
     summary: 'A personal financial-planning service that turns income, assets, spending, work history, and retirement assumptions into lifetime cash-flow, financial-health, and social-security reports.',
     architecture: 'The Hono API validates submitted financial inputs with Zod and converts saved profiles into the shared UserInput model. Separate services calculate lifetime cash flow, financial health, and social security; a comprehensive route combines their reports and yearly trajectories. JWT protects API access, while Drizzle and PostgreSQL persist user profiles. Node.js and Docker Compose support local development.',
-    stack: ['TypeScript', 'Hono', 'Zod', 'Drizzle ORM', 'PostgreSQL', 'AWS'], featuredRank: 3, caseStudy: 'utilitymax',
+    stack: ['TypeScript', 'Hono', 'Zod', 'Drizzle ORM', 'PostgreSQL', 'AWS'], caseStudy: 'utilitymax',
   },
   {
     slug: 'faisco-website-builder', title: 'Faisco Website Builder', company: 'Faisco', category: 'VISUAL WEBSITE BUILDER', period: '2016.08–2020.03',
@@ -62,20 +62,26 @@ const en: ResumeProject[] = [
   {
     slug: 'jiama-driving-school-admin', title: 'Driving School Administration System', company: 'Jiama', category: 'BUSINESS ADMINISTRATION', period: '2022.10–2023.05',
     summary: 'A web administration system for driving-school student records and exam operations.',
-    architecture: 'Resume-level project outline: Vue-based admin interface built with Ant Design and the Vben admin framework. Repository-level feature details are not established in the project map.',
+    architecture: 'Vue-based administration interface using the Ant Design component library and Vben admin framework for student-record and exam-operations workflows.',
     stack: ['Vue.js', 'Ant Design', 'Vben'],
   },
   {
-    slug: 'yiruo-ai-chat', title: 'Yiruo AI Chat', company: 'Yiruo', category: 'AI · CHAT · WEB', period: 'Jun 2023 — Jul 2024', role: 'Frontend Developer · Product team contribution',
-    summary: 'A browser-based AI chatbot platform with conversation, account, settings, and payment experiences.',
-    architecture: 'The allaihub.chat monorepo contains a Next.js 13 / React 18 web-bot app. Its route and component structure covers chat and free-chat experiences, login, settings, shop/payment flows, message rendering, markdown, navigation, and analytics.',
-    stack: ['React', 'Next.js 13', 'Shadcn UI', 'Docker'], caseStudy: 'ai-chat',
+    slug: 'yiruo-ai-chat', title: 'Yiruo AI Chat', company: 'Yiruo', category: 'AI · CHAT · FRONTEND APP', period: 'Jun 2023 — Jul 2024', role: 'Frontend Developer · Multi-app frontend',
+    summary: 'A browser-based AI chat application with streaming conversations, account management, settings, and subscription flows.',
+    architecture: 'One of three independently buildable Next.js applications in the allaihub.chat repository. packages/web-bot uses Next.js 13 / React 18 and includes chat/free-chat, login, settings, shop/payment, Markdown rendering, and conversation state modules.',
+    stack: ['React 18', 'Next.js 13', 'TypeScript', 'Zustand', 'Ant Design', 'SSE'], caseStudy: 'yiruo',
   },
   {
-    slug: 'yiruo-ai-painting', title: 'Yiruo AI Painting', company: 'Yiruo', category: 'AI · IMAGE GENERATION · WEB', period: 'Jun 2023 — Jul 2024', role: 'Frontend Developer · Product team contribution',
-    summary: 'A web image-generation product for selecting models and workflows, editing inputs, and reviewing generated work.',
-    architecture: 'The allaihub.chat monorepo contains a dedicated Next.js app with model and workflow discovery, an editor, realtime canvas, upload, user/profile and login interfaces, and generation history.',
-    stack: ['React', 'Next.js', 'Shadcn UI', 'Docker'], caseStudy: 'ai-painting',
+    slug: 'yiruo-ai-search', title: 'Yiruo AI Search', company: 'Yiruo', category: 'AI · SEARCH · FRONTEND APP', period: 'Jun 2023 — Jul 2024', role: 'Frontend Developer · Multi-app frontend',
+    summary: 'A conversational AI search application for submitting natural-language prompts and reviewing synthesized answers with source links.',
+    architecture: 'A standalone Next.js 14 / React 18 application in packages/web-search, with a search conversation, prompt suggestions, response modes, source display, conversation history, and shared client-side chat state.',
+    stack: ['React 18', 'Next.js 14', 'TypeScript', 'Tailwind CSS', 'Zustand', 'SWR', 'SSE'], caseStudy: 'yiruo',
+  },
+  {
+    slug: 'yiruo-ai-painting', title: 'Yiruo AI Creation & Workflows', company: 'Yiruo', category: 'AI · CREATION TOOLS · FRONTEND APP', period: 'Jun 2023 — Jul 2024', role: 'Frontend Developer · Multi-app frontend',
+    summary: 'A web creation suite combining ComfyUI workflow discovery and management with online painting and lightweight creator tools.',
+    architecture: 'A standalone Next.js 14 / React 18 App Router application in packages/web-painting. Routes cover workflow and model discovery, user spaces, ComfyUI, real-time canvas, text/logo/QR creation, image extraction, profiles, and subscription pages.',
+    stack: ['React 18', 'Next.js 14', 'TypeScript', 'TanStack Query', 'Tiptap', 'Leafer UI', 'Tailwind CSS'], caseStudy: 'yiruo',
   },
   {
     slug: 'munch', title: 'Munch', company: 'Signerlabs', category: 'HOSPITALITY · DIGITAL MENUS', period: '2024.08–2025.08',
@@ -109,7 +115,7 @@ const en: ResumeProject[] = [
         ├── services/s3-presigned.ts         # direct upload authorization
         ├── stats/                           # event tracking
         └── stripe/                          # Checkout and webhooks`,
-    stack: ['Next.js', 'React', 'TypeScript', 'Prisma', 'MySQL', 'TanStack Query', 'Auth.js', 'OpenAI', 'AWS S3', 'Stripe', 'Google Maps', 'Recharts'], url: 'https://munch.link/',
+    stack: ['Next.js', 'React', 'TypeScript', 'Prisma', 'MySQL', 'TanStack Query', 'Auth.js', 'OpenAI', 'AWS S3', 'Stripe', 'Google Maps', 'Recharts'], url: 'https://munch.link/', featuredRank: 3,
   },
   {
     slug: 'twindly', title: 'Twindly', company: 'Signerlabs', category: 'AI · SOCIAL · BACKEND', period: '2024.08–2025.08',
@@ -118,40 +124,40 @@ const en: ResumeProject[] = [
     stack: ['Python', 'FastAPI', 'Firebase'],
   },
   {
-    slug: 'sumrey', title: 'Sumrey', company: 'Signerlabs', category: 'AI · LEARNING · MOBILE', period: '2024.08–2025.08',
-    summary: 'A mobile English-reading product designed to support learning through reading content.',
-    architecture: 'A React Native / Expo mobile app paired with a TypeScript service stack using Hono, tRPC, Zod, React Query, Drizzle, PostgreSQL, and AWS.',
-    stack: ['React Native', 'Expo', 'Hono', 'tRPC', 'Drizzle', 'PostgreSQL', 'AWS'],
+    slug: 'sumrey', title: 'Sumrey', company: 'Signerlabs', category: 'LEARNING · PRODUCT WEBSITE', period: '2024.08–2025.08',
+    summary: 'A bilingual marketing website for an English-reading product, focused on explaining the product and directing visitors to the mobile app.',
+    architecture: 'The scope covered the public website frontend: a Next.js App Router application with English/Chinese routing, reusable landing-page sections, product demos, app-download calls to action, FAQ, and policy pages.',
+    stack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'next-intl', 'Framer Motion'],
   },
   {
-    slug: 'yepi', title: 'Yepi (耶皮集集)', company: 'Signerlabs', category: 'CREATOR MARKETPLACE · MOBILE', period: '2024.08–2025.08',
-    summary: 'A creator marketplace product with mobile, web, and backend components.',
-    architecture: 'A full-stack monorepo with an Expo / React Native client and TypeScript API, using tRPC, Zod, React Query, Drizzle, PostgreSQL, and AWS Lambda.',
-    stack: ['React Native', 'Expo', 'Hono', 'tRPC', 'Drizzle', 'PostgreSQL', 'AWS Lambda'],
+    slug: 'yepi', title: 'Yepi', company: 'Signerlabs', category: 'CREATOR MARKETPLACE · MONOREPO', period: '2024.08–2025.08',
+    summary: 'A creator marketplace that connects creator profiles and published offerings with discovery, messaging, orders, payments, and seller settlements.',
+    architecture: 'A pnpm/Turborepo monorepo combines an Expo mobile client, Next.js operations dashboard and website app, shared tRPC API and Hono server, with Drizzle/PostgreSQL and AWS deployment components.',
+    stack: ['Expo', 'React Native', 'Next.js', 'Hono', 'tRPC', 'Drizzle', 'PostgreSQL', 'AWS CDK', 'AWS Lambda'],
   },
   {
-    slug: 'ai-innox', title: 'AI Innox', company: 'Signerlabs', category: 'AI · QUESTION ANSWERING', period: '2024.08–2025.08',
-    summary: 'A Hong Kong LLM question-and-answer product.',
-    architecture: 'A React / Next.js web experience for a large-language-model question-and-answer product, using shadcn/ui and Docker.',
-    stack: ['React', 'Next.js', 'shadcn/ui', 'Docker'],
+    slug: 'ai-innox', title: 'AI Innox', company: 'Signerlabs', category: 'AI · LEARNING · WEB', period: '2024.08–2025.08',
+    summary: 'An AI learning product with a public website and a signed-in student workspace for course learning and topic-based practice.',
+    architecture: 'The Next.js frontend separates public pages and the learning workspace with App Router Route Groups, composing course dashboards, question flows, AI Tutor interactions, and upgrade UI while integrating existing auth and application services.',
+    stack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'NextUI', 'Ant Design', 'Firebase'],
   },
   {
     slug: 'robokok', title: 'Robokok', company: 'Signerlabs', category: 'ROBOTICS · DELIVERY', period: '2024.08–2025.08',
-    summary: 'A Danish robot-kitchen delivery product with a web experience.',
-    architecture: 'A Next.js web experience for a robot-kitchen delivery product, using React, shadcn/ui, and Docker.',
-    stack: ['React', 'Next.js', 'shadcn/ui', 'Docker'],
+    summary: 'A customer-facing restaurant ordering application for a Danish robot-kitchen business, covering menu selection, checkout, and account orders.',
+    architecture: 'A localized Next.js App Router frontend separates the brand homepage and ordering/account flows by route group, using SWR for API data, Jotai for cross-page cart preferences, and Firebase client authentication.',
+    stack: ['Next.js', 'React', 'TypeScript', 'next-intl', 'SWR', 'Jotai', 'Firebase', 'Stripe.js', 'Tailwind CSS'],
   },
   {
-    slug: 'artivex', title: 'Artivex', company: 'Signerlabs', category: 'AI · HEALTH · ADMIN', period: '2024.08–2025.08',
-    summary: 'An administration frontend for an AI health-management application.',
-    architecture: 'A React / Next.js administration frontend using shadcn/ui and Docker.',
-    stack: ['React', 'Next.js', 'shadcn/ui', 'Docker'], url: 'https://artivex.ai/',
+    slug: 'artivex', title: 'Artivex', company: 'Signerlabs', category: 'HEALTH · PRODUCT WEBSITE', period: '2024.08–2025.08',
+    summary: 'A product marketing website for a health and lifestyle mobile app, presenting nutrition, workout, and emotional-wellness features.',
+    architecture: 'A Next.js App Router landing page composed from a brand hero, configurable feature sections, membership/download calls to action, and MDX policy pages, with responsive presentation and motion assets.',
+    stack: ['Next.js', 'React', 'JavaScript', 'Tailwind CSS', 'Framer Motion', 'Lottie'], url: 'https://artivex.ai/',
   },
   {
-    slug: 'seefood', title: 'SeeFood', company: 'Signerlabs', category: 'AI · FOOD JOURNAL · ADMIN', period: '2024.08–2025.08',
-    summary: 'An administration frontend for an AI food-journal application.',
-    architecture: 'A React / Next.js administration frontend using shadcn/ui and Docker.',
-    stack: ['React', 'Next.js', 'shadcn/ui', 'Docker'], url: 'https://seefoodai.com/',
+    slug: 'seefood', title: 'SeeFood', company: 'Signerlabs', category: 'AI · FOOD JOURNAL · WEBSITE', period: '2024.08–2025.08',
+    summary: 'A bilingual marketing website for an AI food journal and nutrition app, introducing food/menu scanning and nutrition reports.',
+    architecture: 'A localized Next.js App Router site uses next-intl message catalogs for the homepage, feature demonstrations, reviews, FAQs, app-download links, and policy pages, with locale-aware SEO metadata.',
+    stack: ['Next.js', 'React', 'TypeScript', 'next-intl', 'Tailwind CSS', 'Framer Motion'], url: 'https://seefoodai.com/',
   },
   {
     slug: 'playable-creative-platform', title: 'Playable Creative Platform', company: 'FunPlus', category: 'CREATIVE TOOLS · AD TECH', period: '2025.10–2026.02',
@@ -176,63 +182,69 @@ const en: ResumeProject[] = [
 const zh: ResumeProject[] = [
   {
     slug: 'klee', title: 'Klee', company: 'Signerlabs', category: 'AI · 桌面端', period: '2024.08–2025.08',
-    summary: '一款开源桌面客户端，将多种语言模型整合在同一个应用中。',
-    architecture: '使用 Electron 承载 React 桌面界面。仓库包含 Electron 应用以及 Vite / React 应用代码；产品支持通过 Ollama 使用本地模型。',
-    stack: ['Electron', 'React', 'Ollama', 'shadcn/ui'], url: 'https://github.com/signerlabs/Klee', featuredRank: 1,
+    summary: '一款 Electron AI 桌面客户端，将云端、自定义和本地模型提供方整合到同一工作区，并提供对话、知识库、笔记和模型管理。',
+    architecture: 'React/Vite Renderer 编排模型与会话配置、流式对话、知识库和笔记；Electron Main Process 通过 IPC 处理文件访问、模型/内核下载、进程生命周期和应用更新。模型路径覆盖云端/自定义 Provider、Ollama、本地导入模型及单独发布的 Klee 运行内核。',
+    stack: ['Electron', 'React', 'Vite', 'TypeScript', 'Supabase', 'Ollama'], url: 'https://github.com/jerikchan/klee-app', featuredRank: 1,
   },
   {
     slug: 'brushmo', title: 'Brushmo', company: 'Signerlabs', category: '医疗 · 移动端 · API', period: '2024.08–2025.08',
-    summary: '一款牙科诊所管理产品，覆盖移动应用和服务端工作流。',
-    architecture: '代码仓库是全栈 monorepo：Expo / React Native 移动端、Hono API、共享 TypeScript 包、tRPC 契约、Zod 校验、Drizzle 数据访问和 PostgreSQL。简历还记录了 AWS Lambda 部署。',
+    summary: '一款口腔健康产品，包含用户移动端、Clinic 与 Admin Web 工作区，以及牙齿、食物、口腔产品和牙科报告的 AI 图像分析。',
+    architecture: 'pnpm/Turborepo monorepo 将 Expo 与 Vite 客户端连接到 Hono Lambda 服务，并通过共享 tRPC AppRouter 调用接口。工作区包提供 Better Auth 会话、基于 OpenAI 的分析与资料检索、Drizzle/PostgreSQL 持久化及 S3 文件上传。',
     stack: ['React Native', 'Expo', 'Hono', 'tRPC', 'Drizzle', 'PostgreSQL', 'AWS Lambda'], url: 'https://brushmo.com/', featuredRank: 2,
   },
   {
     slug: 'utilitymax', title: '效度家', company: 'Signerlabs', category: '财务规划 · API', period: '2024年8月 — 2025年8月', role: '后端负责人 · 全栈工程师',
     summary: '面向个人用户的财务规划服务，根据收入、资产、支出、工作经历和退休假设，生成终身现金流、财务健康与社保分析报告。',
     architecture: 'Hono API 使用 Zod 校验新提交的财务资料，并将已保存档案转换为共享的 UserInput。终身现金流、财务健康和社保分析由独立服务计算，再由综合接口组合报告与年度轨迹。JWT 用于 API 身份认证；Drizzle 与 PostgreSQL 持久化用户档案，Node.js 和 Docker Compose 支持本地开发。',
-    stack: ['TypeScript', 'Hono', 'Zod', 'Drizzle ORM', 'PostgreSQL', 'AWS'], featuredRank: 3, caseStudy: 'utilitymax',
+    stack: ['TypeScript', 'Hono', 'Zod', 'Drizzle ORM', 'PostgreSQL', 'AWS'], caseStudy: 'utilitymax',
   },
   {
-    slug: 'faisco-website-builder', title: '凡科建站', company: '凡科', category: '可视化建站', period: '2016.08–2020.03',
+    slug: 'faisco-website-builder', title: '凡科建站', company: 'Faisco', category: '可视化建站', period: '2016.08–2020.03',
     summary: '一款自助建站产品，包含 PC 模板建站，以及从零开发的自适应模板编辑器。',
     architecture: '编辑体验结合拖拽交互、组合式页面模块、后台管理和通用组件库；同时参与旧版 jQuery 区域向 Vue 2 渐进迁移，并兼容旧版浏览器。',
     stack: ['JavaScript', 'jQuery', 'Vue 2'], url: 'https://jz.fkw.com/',
   },
   {
-    slug: 'faisco-frontend-platform', title: '凡科前端中台与基础设施', company: '凡科', category: '前端基础设施', period: '2020.03–2022.09',
+    slug: 'faisco-frontend-platform', title: '凡科前端中台与基础设施', company: 'Faisco', category: '前端基础设施', period: '2020.03–2022.09',
     summary: '公司级前端平台，覆盖包管理与交付、共享组件、跨端工具和开发者工具链。',
     architecture: '平台将私有 npm 仓库和 fnpm 工具链连接起来，支持自动构建、发包、版本归档和流水线通知。共享包涵盖 Vue 与 uni-app 组件、多端验证码和大文件上传 SDK、富文本编辑、拖拽和监控能力。',
     stack: ['JavaScript', 'Vue', 'uni-app', 'npm 工具链'],
   },
   {
-    slug: 'faisco-visual-editor-engine', title: '可视化设计器引擎', company: '凡科', category: '编辑器引擎 · DSL', period: '2021.09–2022.09',
+    slug: 'faisco-visual-editor-engine', title: '可视化设计器引擎', company: 'Faisco', category: '编辑器引擎 · DSL', period: '2021.09–2022.09',
     summary: '一套可复用引擎，为多个业务产品提供页面可视化搭建和渲染能力。',
     architecture: '使用通用 DSL 描述页面组件并交由 Renderer 渲染；通过 JSON Schema 驱动 FormField 属性面板生成，ComponentEntry 注册按需加载的 UI 模块并向页面输出模块元信息。引擎支持 Vue 和 uni-app 实现。',
     stack: ['Vue', 'uni-app', 'JSON Schema', 'DSL'],
   },
   {
-    slug: 'jiama-banquet-admin', title: '酒宴后台管理系统', company: '加马科技', category: '业务管理系统', period: '2022.10–2023.05',
+    slug: 'jiama-banquet-admin', title: '酒宴后台管理系统', company: 'Jiama', category: '业务管理系统', period: '2022.10–2023.05',
     summary: '面向宴会及酒店业务的 Web 后台管理系统。',
     architecture: '基于 Vue 的后台管理界面，使用 Ant Design 和 Vben 管理框架。',
     stack: ['Vue.js', 'Ant Design', 'Vben'],
   },
   {
-    slug: 'jiama-driving-school-admin', title: '车驾后台管理系统', company: '加马科技', category: '业务管理系统', period: '2022.10–2023.05',
+    slug: 'jiama-driving-school-admin', title: '车驾后台管理系统', company: 'Jiama', category: '业务管理系统', period: '2022.10–2023.05',
     summary: '用于驾校学员记录和考试运营的 Web 后台管理系统。',
-    architecture: '简历级项目大纲：基于 Vue 的后台管理界面，使用 Ant Design 和 Vben 管理框架。项目对应仓库及更细的功能尚未在仓库映射资料中确认。',
+    architecture: '基于 Vue 的后台管理界面，使用 Ant Design 组件库和 Vben 管理框架承载学员记录及考试运营相关流程。',
     stack: ['Vue.js', 'Ant Design', 'Vben'],
   },
   {
-    slug: 'yiruo-ai-chat', title: '翼若 AI Chat', company: '翼若', category: 'AI · 聊天 · Web', period: '2023年6月 — 2024年7月', role: '前端开发 · 产品团队成员',
-    summary: '浏览器端 AI 聊天机器人平台，包含对话、账户、设置和付费体验。',
-    architecture: 'allaihub.chat monorepo 中的 web-bot 应用使用 Next.js 13 / React 18。路由和组件覆盖聊天与免费体验、登录、设置、商城/支付、消息渲染、Markdown、导航和数据分析。',
-    stack: ['React', 'Next.js 13', 'Shadcn UI', 'Docker'], caseStudy: 'ai-chat',
+    slug: 'yiruo-ai-chat', title: '翼若 AI Chat', company: 'Allaihub', category: 'AI · 聊天 · 前端应用', period: '2023年6月 — 2024年7月', role: '前端开发 · 多应用前端',
+    summary: '浏览器端 AI 对话应用，包含流式会话、账户管理、设置和订阅流程。',
+    architecture: 'allaihub.chat 仓库中三个可独立构建的 Next.js 前端应用之一。packages/web-bot 使用 Next.js 13 / React 18，包含聊天/免费体验、登录、设置、商城/支付、Markdown 消息渲染和会话状态模块。',
+    stack: ['React 18', 'Next.js 13', 'TypeScript', 'Zustand', 'Ant Design', 'SSE'], caseStudy: 'yiruo',
   },
   {
-    slug: 'yiruo-ai-painting', title: '翼若 AI 智能绘画', company: '翼若', category: 'AI · 生图 · Web', period: '2023年6月 — 2024年7月', role: '前端开发 · 产品团队成员',
-    summary: '一款 Web 生图产品，支持模型与工作流选择、输入编辑和生成内容查看。',
-    architecture: 'allaihub.chat monorepo 中有独立的 Next.js 应用，包含模型与工作流发现、编辑器、实时画布、上传、用户资料和登录界面，以及生成历史。',
-    stack: ['React', 'Next.js', 'Shadcn UI', 'Docker'], caseStudy: 'ai-painting',
+    slug: 'yiruo-ai-search', title: '翼若 AI Search', company: 'Allaihub', category: 'AI · 搜索 · 前端应用', period: '2023年6月 — 2024年7月', role: '前端开发 · 多应用前端',
+    summary: '对话式 AI 搜索应用，用户可以输入自然语言问题并查看整理后的回答与来源链接。',
+    architecture: 'packages/web-search 是 allaihub.chat 中独立的 Next.js 14 / React 18 应用，包含搜索对话、Prompt 推荐、回答模式、来源展示、会话历史和共享客户端状态。',
+    stack: ['React 18', 'Next.js 14', 'TypeScript', 'Tailwind CSS', 'Zustand', 'SWR', 'SSE'], caseStudy: 'yiruo',
+  },
+  {
+    slug: 'yiruo-ai-painting', title: '翼若 AI 创作与工作流', company: 'Allaihub', category: 'AI · 创作工具 · 前端应用', period: '2023年6月 — 2024年7月', role: '前端开发 · 多应用前端',
+    summary: '结合 ComfyUI 工作流发现和管理、在线绘图与轻量创作工具的 Web 应用。',
+    architecture: 'packages/web-painting 是 allaihub.chat 中独立的 Next.js 14 / React 18 App Router 应用，包含工作流/模型发现、用户空间、ComfyUI、实时画布、文字/Logo/二维码创作、图像提取、资料和订阅页面。',
+    stack: ['React 18', 'Next.js 14', 'TypeScript', 'TanStack Query', 'Tiptap', 'Leafer UI', 'Tailwind CSS'], caseStudy: 'yiruo',
   },
   {
     slug: 'munch', title: 'Munch', company: 'Signerlabs', category: '餐饮科技 · 数字菜单', period: '2024.08–2025.08',
@@ -266,7 +278,7 @@ const zh: ResumeProject[] = [
         ├── services/s3-presigned.ts         # 直传授权
         ├── stats/                           # 互动事件统计
         └── stripe/                          # Checkout 与 Webhook`,
-    stack: ['Next.js', 'React', 'TypeScript', 'Prisma', 'MySQL', 'TanStack Query', 'Auth.js', 'OpenAI', 'AWS S3', 'Stripe', 'Google Maps', 'Recharts'], url: 'https://munch.link/',
+    stack: ['Next.js', 'React', 'TypeScript', 'Prisma', 'MySQL', 'TanStack Query', 'Auth.js', 'OpenAI', 'AWS S3', 'Stripe', 'Google Maps', 'Recharts'], url: 'https://munch.link/', featuredRank: 3,
   },
   {
     slug: 'twindly', title: 'Twindly', company: 'Signerlabs', category: 'AI · 社交 · 后端', period: '2024.08–2025.08',
@@ -275,40 +287,40 @@ const zh: ResumeProject[] = [
     stack: ['Python', 'FastAPI', 'Firebase'],
   },
   {
-    slug: 'sumrey', title: 'Sumrey', company: 'Signerlabs', category: 'AI · 学习 · 移动端', period: '2024.08–2025.08',
-    summary: '一款通过阅读内容辅助英语学习的移动应用。',
-    architecture: 'React Native / Expo 移动应用配合 TypeScript 服务端技术栈，包括 Hono、tRPC、Zod、React Query、Drizzle、PostgreSQL 和 AWS。',
-    stack: ['React Native', 'Expo', 'Hono', 'tRPC', 'Drizzle', 'PostgreSQL', 'AWS'],
+    slug: 'sumrey', title: 'Sumrey', company: 'Signerlabs', category: '英语学习 · 产品官网', period: '2024.08–2025.08',
+    summary: '面向英语阅读产品的双语官网，负责介绍产品体验并引导访客下载移动应用。',
+    architecture: '工作范围限定在官网前端：使用 Next.js App Router 和 next-intl 实现中英文路由、可复用首页区块、产品演示、应用下载入口、FAQ 及政策页面。',
+    stack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'next-intl', 'Framer Motion'],
   },
   {
-    slug: 'yepi', title: 'Yepi（耶皮集集）', company: 'Signerlabs', category: '创作者市场 · 移动端', period: '2024.08–2025.08',
-    summary: '一个由移动端、Web 端和后端组成的创作者交易平台。',
-    architecture: '全栈 monorepo 包含 Expo / React Native 客户端与 TypeScript API，采用 tRPC、Zod、React Query、Drizzle、PostgreSQL 和 AWS Lambda。',
-    stack: ['React Native', 'Expo', 'Hono', 'tRPC', 'Drizzle', 'PostgreSQL', 'AWS Lambda'],
+    slug: 'yepi', title: '耶皮集集', company: 'Signerlabs', category: '创作者市场 · Monorepo', period: '2024.08–2025.08',
+    summary: '面向创作者交易的平台，将创作者资料和发布内容连接到发现、沟通、下单、支付与卖家结算。',
+    architecture: '基于 pnpm/Turborepo 的 monorepo，组合 Expo 移动端、Next.js 运营后台与 Web 应用、共享 tRPC API 和 Hono 服务端，并使用 Drizzle/PostgreSQL 与 AWS 部署组件。',
+    stack: ['Expo', 'React Native', 'Next.js', 'Hono', 'tRPC', 'Drizzle', 'PostgreSQL', 'AWS CDK', 'AWS Lambda'],
   },
   {
-    slug: 'ai-innox', title: 'AI Innox', company: 'Signerlabs', category: 'AI · 问答', period: '2024.08–2025.08',
-    summary: '一款面向香港市场的大语言模型问答系统。',
-    architecture: '面向大语言模型问答产品的 React / Next.js Web 体验，使用 shadcn/ui 和 Docker。',
-    stack: ['React', 'Next.js', 'shadcn/ui', 'Docker'],
+    slug: 'ai-innox', title: 'AI Innox', company: 'Signerlabs', category: 'AI · 学习 · Web', period: '2024.08–2025.08',
+    summary: '一款 AI 学习产品，包含产品官网和登录后的学生学习工作区，支持课程学习与主题练习。',
+    architecture: 'Next.js 前端通过 App Router Route Groups 分离公开页面和学习工作区，组合课程概览、题目练习、AI Tutor 交互和升级引导，并对接已有认证及应用服务。',
+    stack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'NextUI', 'Ant Design', 'Firebase'],
   },
   {
     slug: 'robokok', title: 'Robokok', company: 'Signerlabs', category: '机器人 · 配送', period: '2024.08–2025.08',
-    summary: '一款来自丹麦的机器人厨房送餐产品，包含 Web 端体验。',
-    architecture: '机器人厨房配送产品的 Next.js Web 体验，技术栈包括 React、shadcn/ui 和 Docker。',
-    stack: ['React', 'Next.js', 'shadcn/ui', 'Docker'],
+    summary: '面向丹麦机器人厨房业务的顾客端点餐应用，覆盖菜单选择、结账和账户订单。',
+    architecture: '本地化 Next.js App Router 前端按 Route Group 区分品牌首页和点餐/账户流程，使用 SWR 管理接口数据、Jotai 管理跨页面购物偏好，并集成 Firebase 客户端认证。',
+    stack: ['Next.js', 'React', 'TypeScript', 'next-intl', 'SWR', 'Jotai', 'Firebase', 'Stripe.js', 'Tailwind CSS'],
   },
   {
-    slug: 'artivex', title: 'Artivex', company: 'Signerlabs', category: 'AI · 健康 · 管理端', period: '2024.08–2025.08',
-    summary: '一款 AI 健康管理应用的管理端前端。',
-    architecture: '使用 React / Next.js、shadcn/ui 和 Docker 构建 AI 健康管理应用的管理端前端。',
-    stack: ['React', 'Next.js', 'shadcn/ui', 'Docker'], url: 'https://artivex.ai/',
+    slug: 'artivex', title: 'Artivex', company: 'Signerlabs', category: '健康 · 产品官网', period: '2024.08–2025.08',
+    summary: '健康与生活方式移动应用的产品官网，展示营养、运动和情绪健康相关功能。',
+    architecture: 'Next.js App Router 落地页由品牌首屏、可配置功能区块、会员/下载 CTA 和 MDX 政策页面组成，结合响应式展示与动效素材介绍产品。',
+    stack: ['Next.js', 'React', 'JavaScript', 'Tailwind CSS', 'Framer Motion', 'Lottie'], url: 'https://artivex.ai/',
   },
   {
-    slug: 'seefood', title: 'SeeFood', company: 'Signerlabs', category: 'AI · 饮食记录 · 管理端', period: '2024.08–2025.08',
-    summary: '一款 AI 美食记录应用的管理端前端。',
-    architecture: '使用 React / Next.js、shadcn/ui 和 Docker 构建 AI 美食记录应用的管理端前端。',
-    stack: ['React', 'Next.js', 'shadcn/ui', 'Docker'], url: 'https://seefoodai.com/',
+    slug: 'seefood', title: 'SeeFood', company: 'Signerlabs', category: 'AI · 饮食记录 · 官网', period: '2024.08–2025.08',
+    summary: 'AI 饮食记录与营养应用的双语官网，介绍食物/菜单扫描和营养报告能力。',
+    architecture: '本地化 Next.js App Router 网站使用 next-intl 消息目录构建首页、功能演示、用户评价、FAQ、应用下载和政策页面，并提供按语言切换的 SEO metadata。',
+    stack: ['Next.js', 'React', 'TypeScript', 'next-intl', 'Tailwind CSS', 'Framer Motion'], url: 'https://seefoodai.com/',
   },
   {
     slug: 'playable-creative-platform', title: 'Playable 素材创意平台', company: 'FunPlus', category: '创意工具 · 广告技术', period: '2025.10–2026.02',
@@ -330,9 +342,22 @@ const zh: ResumeProject[] = [
   },
 ];
 
+const companyOrderByLocale: Record<Locale, string[]> = {
+  en: ['FunPlus', 'Signerlabs', 'Yiruo', 'Jiama', 'Faisco'],
+  'zh-CN': ['FunPlus', 'Signerlabs', 'Allaihub', 'Jiama', 'Faisco'],
+};
+
+function orderProjectsByCompany(projects: ResumeProject[], locale: Locale): ResumeProject[] {
+  const companyOrder = new Map(companyOrderByLocale[locale].map((company, index) => [company, index]));
+  return [...projects].sort((a, b) =>
+    (companyOrder.get(a.company) ?? Number.MAX_SAFE_INTEGER) -
+    (companyOrder.get(b.company) ?? Number.MAX_SAFE_INTEGER),
+  );
+}
+
 export const resumeProjectsByLocale: Record<Locale, ResumeProject[]> = {
-  en,
-  'zh-CN': zh,
+  en: orderProjectsByCompany(en, 'en'),
+  'zh-CN': orderProjectsByCompany(zh, 'zh-CN'),
 };
 
 export const featuredResumeProjectsByLocale: Record<Locale, ResumeProject[]> = {
