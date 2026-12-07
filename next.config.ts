@@ -13,7 +13,6 @@ const nextConfig: NextConfig = {
     panicThreshold: "all_errors",
   },
   output: "export",
-  basePath: process.env.PAGES_BASE_PATH,
   images: { unoptimized: true },
   pageExtensions: ["js", "jsx", "md", "mdx", "ts", "tsx"],
   transpilePackages: [

@@ -17,7 +17,7 @@ Open `http://localhost:3000` for English or `http://localhost:3000/zh-CN` for Ch
 pnpm build
 ```
 
-The static export is written to `out/`. The template includes a GitHub Pages Actions workflow. The generated static output can also be deployed to Cloudflare Pages.
+The static export is written to `out/`. To deploy from GitHub Actions, add repository secrets `CLOUDFLARE_API_TOKEN` (with Cloudflare Pages edit permission) and `CLOUDFLARE_ACCOUNT_ID`. The workflow deploys the `main` branch to the Cloudflare Pages project named `portfolio-eric`; create that project in Cloudflare first, or change the project name in `.github/workflows/deploy.yml` to match an existing Pages project. Set the repository variable `NEXT_PUBLIC_SITE_URL` to the canonical site URL when using a custom domain; it defaults to `https://portfolio-eric.pages.dev`.
 
 ## Project data
 

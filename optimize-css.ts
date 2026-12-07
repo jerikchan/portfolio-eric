@@ -8,7 +8,7 @@ const path = "out";
 
 const beasties = new Beasties({
   inlineFonts: false, // Next.js does this with inlineCss.
-  publicPath: process.env.PAGES_BASE_PATH,
+  publicPath: "",
   path,
   preloadFonts: false, // Done by Next.js.
   mergeStylesheets: true,
