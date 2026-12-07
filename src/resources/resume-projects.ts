@@ -9,6 +9,7 @@ export type ResumeProject = {
   role?: string;
   summary: string;
   architecture: string;
+  architectureDirectory?: string;
   stack: string[];
   url?: string;
   featuredRank?: number;
@@ -77,10 +78,38 @@ const en: ResumeProject[] = [
     stack: ['React', 'Next.js', 'Shadcn UI', 'Docker'], caseStudy: 'ai-painting',
   },
   {
-    slug: 'munch', title: 'Munch', company: 'Signerlabs', category: 'SAAS · HOSPITALITY', period: '2024.08–2025.08',
-    summary: 'A menu-management SaaS with web and administration experiences for an Australian product.',
-    architecture: 'The web experience uses Next.js. The matching package manifest also lists Prisma, OpenAI, and S3-related dependencies alongside the resume-listed AWS stack.',
-    stack: ['React', 'Next.js', 'shadcn/ui', 'AWS'], url: 'https://munch.link/',
+    slug: 'munch', title: 'Munch', company: 'Signerlabs', category: 'HOSPITALITY · DIGITAL MENUS', period: '2024.08–2025.08',
+    summary: 'A digital menu SaaS for restaurants that turns PDF/CSV menu files into branded, shareable guest menus. Operators manage dishes, categories, and filter tags, customize the guest experience, and review customer engagement data.',
+    architecture: 'A full-stack Next.js App Router application connecting a protected restaurant workspace to public, restaurant-specific menus. The editor preview and published menu share the same renderer, while Prisma persists the restaurant, menu, dish, classification, feedback, and engagement model in MySQL.',
+    architectureDirectory: `munch/
+├── amplify.yml                              # AWS Amplify build
+├── prisma/
+│   └── schema.prisma                        # MySQL domain model
+└── src/
+    ├── auth.ts                              # Auth.js providers and callbacks
+    ├── app/
+    │   ├── [publicUrl]/page.tsx             # public restaurant menu
+    │   ├── app/
+    │   │   ├── editor/[restaurantId]/       # workspace, appearance, analytics
+    │   │   └── onboarding/page.tsx           # subscription and setup routing
+    │   └── api/
+    │       ├── restaurants/[restaurantId]/  # menu, upload, stats, settings APIs
+    │       ├── payment/                     # Stripe Checkout verification
+    │       └── webhooks/stripe/             # subscription lifecycle events
+    ├── components/
+    │   ├── appearance/                      # editor and live preview
+    │   ├── menu-renderer/                   # shared public menu renderer
+    │   └── menu/upload-menu-dialog.tsx      # PDF/CSV import UI
+    ├── hooks/
+    │   ├── api/                             # API clients
+    │   └── queries/                         # TanStack Query hooks
+    └── lib/
+        ├── ai/                              # parsers and LLM extraction
+        ├── prisma/repositories/             # common data access
+        ├── services/s3-presigned.ts         # direct upload authorization
+        ├── stats/                           # event tracking
+        └── stripe/                          # Checkout and webhooks`,
+    stack: ['Next.js', 'React', 'TypeScript', 'Prisma', 'MySQL', 'TanStack Query', 'Auth.js', 'OpenAI', 'AWS S3', 'Stripe', 'Google Maps', 'Recharts'], url: 'https://munch.link/',
   },
   {
     slug: 'twindly', title: 'Twindly', company: 'Signerlabs', category: 'AI · SOCIAL · BACKEND', period: '2024.08–2025.08',
@@ -206,10 +235,38 @@ const zh: ResumeProject[] = [
     stack: ['React', 'Next.js', 'Shadcn UI', 'Docker'], caseStudy: 'ai-painting',
   },
   {
-    slug: 'munch', title: 'Munch', company: 'Signerlabs', category: 'SaaS · 餐饮', period: '2024.08–2025.08',
-    summary: '面向澳大利亚市场的菜单管理 SaaS，包含 Web 端和管理端体验。',
-    architecture: 'Web 端使用 Next.js。对应 package manifest 还列有 Prisma、OpenAI 和 S3 相关依赖，与简历中记录的 AWS 技术栈相互补充。',
-    stack: ['React', 'Next.js', 'shadcn/ui', 'AWS'], url: 'https://munch.link/',
+    slug: 'munch', title: 'Munch', company: 'Signerlabs', category: '餐饮科技 · 数字菜单', period: '2024.08–2025.08',
+    summary: '面向餐厅的数字菜单 SaaS，支持将 PDF/CSV 菜单资料整理为品牌化、可分享的顾客菜单。运营人员可以维护菜品、分类和筛选标签，配置顾客端展示体验，并查看顾客互动数据。',
+    architecture: 'Munch 使用 Next.js App Router 构建为全栈应用，包含经过身份验证的餐厅管理工作区，以及每家餐厅独立的公开菜单页。编辑器预览与公开菜单共用同一个渲染器；Prisma 将餐厅、菜单、菜品、分类、筛选、反馈和互动数据持久化到 MySQL。',
+    architectureDirectory: `munch/
+├── amplify.yml                              # AWS Amplify 构建
+├── prisma/
+│   └── schema.prisma                        # MySQL 领域模型
+└── src/
+    ├── auth.ts                              # Auth.js providers 与 callbacks
+    ├── app/
+    │   ├── [publicUrl]/page.tsx             # 餐厅公开菜单
+    │   ├── app/
+    │   │   ├── editor/[restaurantId]/       # 工作区、外观、数据分析
+    │   │   └── onboarding/page.tsx           # 订阅与初始化路由
+    │   └── api/
+    │       ├── restaurants/[restaurantId]/  # 菜单、上传、统计、设置 API
+    │       ├── payment/                     # Stripe Checkout 校验
+    │       └── webhooks/stripe/             # 订阅生命周期事件
+    ├── components/
+    │   ├── appearance/                      # 编辑器与实时预览
+    │   ├── menu-renderer/                   # 公开菜单共用渲染器
+    │   └── menu/upload-menu-dialog.tsx      # PDF/CSV 导入界面
+    ├── hooks/
+    │   ├── api/                             # API 客户端
+    │   └── queries/                         # TanStack Query hooks
+    └── lib/
+        ├── ai/                              # 文件解析与 LLM 提取
+        ├── prisma/repositories/             # 常用数据访问
+        ├── services/s3-presigned.ts         # 直传授权
+        ├── stats/                           # 互动事件统计
+        └── stripe/                          # Checkout 与 Webhook`,
+    stack: ['Next.js', 'React', 'TypeScript', 'Prisma', 'MySQL', 'TanStack Query', 'Auth.js', 'OpenAI', 'AWS S3', 'Stripe', 'Google Maps', 'Recharts'], url: 'https://munch.link/',
   },
   {
     slug: 'twindly', title: 'Twindly', company: 'Signerlabs', category: 'AI · 社交 · 后端', period: '2024.08–2025.08',
