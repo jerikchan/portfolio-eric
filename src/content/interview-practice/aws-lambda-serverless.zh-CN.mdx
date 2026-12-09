@@ -1,0 +1,66 @@
+## 1. AWS Lambda 底层是如何工作的？如何缓解冷启动？
+
+**问题：** 你们团队在 AWS Lambda 上运行 API 和后台任务，用户偶尔会遇到 1–2 秒的延迟毛刺。冷启动的成因是什么？你会如何优化？
+
+**资深回答：**
+
+当 AWS Lambda 需要分配新的执行环境时，就会触发冷启动：下载部署代码包、初始化运行时（Node.js 或 Python），并执行 handler 外部的模块级初始化代码。后续请求则会直接复用已预热（Warm）的执行环境。
+
+为了将冷启动与长尾延迟降到最低：
+1. **缩减代码包体积**：使用 esbuild 或 tsup 打包，摇树（tree-shake）剔除无用依赖，并按需引入模块化的 AWS SDK v3 客户端（如 `@aws-sdk/client-sqs`），避免整包引入庞大的单体 SDK。
+2. **在 handler 外部初始化客户端**：在模块顶层作用域创建数据库、HTTP 与 SDK 客户端，以便在多次热调用之间复用底层连接。
+3. **合理调配内存（并采用 ARM64 / Graviton2）**：在 AWS Lambda 中，CPU 算力与内存大小按比例分配，适当调高内存往往能显著缩短执行耗时，甚至降低总体费用。
+4. **开启 Provisioned Concurrency（预置并发）**：仅针对对 p99 延迟极其敏感的核心面向用户接口启用（在这类场景下，稳定的响应延迟优先于缩容到零的成本节省）。
+
+---
+
+## 2. 在 Lambda 中如何处理 RDS / PostgreSQL 连接以及 SQS 批量消费失败？
+
+**问题：** 当 500 个并发 Lambda 实例直接连接 PostgreSQL 时会发生什么？如何安全可靠地消费 SQS 队列？
+
+**资深回答：**
+
+- **数据库连接管理：** 传统 PostgreSQL 难以低成本维持来自短暂 Lambda 容器的数千个空闲直连 TCP 连接。我会在 PostgreSQL 前置部署 **RDS Proxy**（或 PgBouncer，或使用 Neon 等 Serverless HTTP 驱动）进行连接池化与多路复用，同时为 Lambda 配置 **Reserved Concurrency（预留并发上限）**，防止突发流量洪峰打满数据库连接数。
+- **SQS 部分批次失败处理：** 默认情况下，如果一批 10 条消息中有 1 条抛出异常，SQS 会重投整批消息，导致已成功处理的消息被重复执行。我会开启 `ReportBatchItemFailures`，确保每条消息的消费逻辑具备业务幂等性，在返回结果中仅上报失败记录的 `itemIdentifier`，并配置带有 `maxReceiveCount`（例如 3–5 次）的 **死信队列（DLQ）** 与 CloudWatch 告警。
+
+```ts
+import type { SQSBatchResponse, SQSEvent } from 'aws-lambda';
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+
+// 每个预热执行环境仅初始化一次
+const dynamo = new DynamoDBClient({ region: process.env.AWS_REGION });
+
+async function processOrderEvent(orderId: string): Promise<void> {
+  if (!orderId) throw new Error('Missing orderId');
+  // 复用 SDK 客户端执行幂等写入或下游状态更新
+  void dynamo;
+}
+
+export async function handler(event: SQSEvent): Promise<SQSBatchResponse> {
+  const batchItemFailures: SQSBatchResponse['batchItemFailures'] = [];
+
+  await Promise.all(
+    event.Records.map(async (record) => {
+      try {
+        const body = JSON.parse(record.body) as { orderId?: string };
+        await processOrderEvent(body.orderId ?? '');
+      } catch (err) {
+        console.error('SQS record failed', { messageId: record.messageId, err });
+        // 仅该条失败消息会被重投（超过最大重试次数后进入 DLQ）
+        batchItemFailures.push({ itemIdentifier: record.messageId });
+      }
+    }),
+  );
+
+  return { batchItemFailures };
+}
+```
+
+---
+
+## 3. 面试值得提及的 AWS 安全与架构最佳实践
+
+- **IAM 最小权限原则：** 仅为每个 Lambda 授予其必需的精确操作权限与具体资源 ARN（例如仅允许向指定队列 ARN 执行 `sqs:SendMessage`，绝不使用通配符 `*`）。
+- **密钥管理：** 将敏感凭据存储在 AWS Secrets Manager 或 SSM Parameter Store（`SecureString`）中，在内存里配合 TTL 做短期缓存，绝不在提交到 Git 的环境变量文件中硬编码密钥。
+- **S3 客户端直传：** 面对用户上传大文件场景，由 Lambda 签发短有效期的 **S3 Presigned URL** 让客户端直传 S3，而不是通过 API Gateway 代理转发二进制文件（从而规避 10MB 请求体限制与双倍带宽开销）。
+- **何时不该用 Lambda：** 超过 15 分钟超时上限的长耗时有状态任务、依赖重度内存状态的长连接 WebSocket 服务，或流量平稳的高吞吐计算场景（此时 ECS Fargate 或常规容器部署在成本与架构上更划算、更简单）。

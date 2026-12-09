@@ -12,8 +12,6 @@ To minimize cold starts and tail latency:
 3. **Right-size memory (and use ARM64/Graviton2)**: In Lambda, CPU scales proportionally with memory, so increasing memory often lowers duration and total cost.
 4. **Provisioned Concurrency** (only for latency-critical user-facing routes where predictable p99 matters more than pure scale-to-zero savings).
 
-**中文要点：** 冷启动发生在 Lambda 新拉起执行环境（下载代码包 + 初始化运行时 + 执行 handler 外部初始化代码）。优化手段包括：esbuild 打包瘦身与按需引入 AWS SDK v3、将 SDK/数据库连接复用在 handler 外部、合理调高内存（同时提升 CPU）与切换到 ARM64 架构；对 p99 延迟极敏感的核心接口再考虑 Provisioned Concurrency。
-
 ---
 
 ## 2. How do you handle RDS / PostgreSQL connections and SQS batch failures in Lambda?
@@ -24,8 +22,6 @@ To minimize cold starts and tail latency:
 
 - **Database connections:** Traditional PostgreSQL cannot cheaply hold thousands of direct idle TCP connections from ephemeral Lambda containers. I put **RDS Proxy** (or PgBouncer / serverless HTTP driver like Neon) in front of PostgreSQL to pool and multiplex connections, and cap Lambda **reserved concurrency** so a traffic spike cannot exhaust the database.
 - **SQS partial batch failures:** By default, if one message in a batch of 10 throws an error, SQS retries the entire batch—which can re-run already succeeded messages. I enable `ReportBatchItemFailures`, process each record idempotently, return only the failed `itemIdentifier`s, and configure a **Dead-Letter Queue (DLQ)** with a `maxReceiveCount` (e.g., 3–5) plus CloudWatch alarms.
-
-**中文要点：** 高并发 Lambda 直连 RDS 容易打满数据库连接数，应通过 RDS Proxy / PgBouncer 池化连接，并设置 Lambda Reserved Concurrency 保护数据库。消费 SQS 时务必开启 `ReportBatchItemFailures` 只重投失败的单条消息，配合业务幂等与死信队列（DLQ）告警。
 
 ```ts
 import type { SQSBatchResponse, SQSEvent } from 'aws-lambda';

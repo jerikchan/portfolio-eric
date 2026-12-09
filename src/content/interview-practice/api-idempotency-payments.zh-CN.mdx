@@ -1,0 +1,97 @@
+## 1. 技术追问：只禁用按钮足以防止重复支付吗？
+
+**问题：** 你提到在请求进行期间禁用提交按钮。仅靠这一点足以保证一笔支付只会被处理一次吗？
+
+**回答：**
+
+不够。禁用按钮可以改善交互体验，但不足以保证支付只被执行一次。
+
+客户端可能因网络超时而自动重试，用户可能同时打开多个浏览器标签页，或者同一个请求在经过代理网关与移动弱网重连时被重复投递到服务端。
+
+对于支付这类操作，我会引入**幂等键（idempotency key）**。客户端针对单次支付意图生成唯一标识，并随请求一起发送（例如放在 `Idempotency-Key` 请求头中）。后端利用唯一约束将该幂等键持久化，确保携带同一幂等键的重复请求直接返回首次处理的结果，而不会创建多笔交易。
+
+此外，我还会保证支付状态流转的一致性，并在 HTTP 响应丢失时支持客户端安全地查询最终处理结果。
+
+因此，前端加载与禁用状态只是第一层防护，后端幂等机制才是保障金融级资金正确性的核心。
+
+---
+
+## 2. 生产级模式：后端幂等键实现
+
+讲解这段代码时需要点出的资深工程细节：
+- **`(user_id, idempotency_key)` 联合唯一约束**：在数据库层强制保证并发请求下的正确性，避免跨用户冲突。
+- **请求载荷哈希校验（Request payload hash check）**：如果同一个幂等键被误用于不同金额或参数的支付请求，直接拒绝并返回 `409 Conflict`。
+- **处理中状态保护（In-progress state handling）**：如果首个请求仍在执行中时收到第二个相同请求，返回 `409` 或 `202`，而不是并发执行第二次扣款。
+- **过期清理（TTL / cleanup）**：在约定的时间窗口（例如 24 到 72 小时）后清理过期的幂等记录。
+
+```ts
+import crypto from 'node:crypto';
+
+interface PaymentRequest {
+  userId: string;
+  orderId: string;
+  amountCents: number;
+  currency: 'USD' | 'AUD' | 'CNY';
+}
+
+interface IdempotencyRecord {
+  status: 'processing' | 'completed' | 'failed';
+  requestHash: string;
+  responseCode: number | null;
+  responseBody: unknown;
+}
+
+function hashPayload(payload: PaymentRequest): string {
+  return crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex');
+}
+
+export async function handleCreatePayment(
+  idempotencyKey: string,
+  payload: PaymentRequest,
+  db: {
+    tryInsertKey: (userId: string, key: string, hash: string) => Promise<boolean>;
+    getKey: (userId: string, key: string) => Promise<IdempotencyRecord | null>;
+    markCompleted: (userId: string, key: string, code: number, body: unknown) => Promise<void>;
+    markFailed: (userId: string, key: string) => Promise<void>;
+  },
+  chargeGateway: (payload: PaymentRequest, key: string) => Promise<{ paymentId: string }>,
+) {
+  const requestHash = hashPayload(payload);
+  const acquired = await db.tryInsertKey(payload.userId, idempotencyKey, requestHash);
+
+  if (!acquired) {
+    const existing = await db.getKey(payload.userId, idempotencyKey);
+    if (!existing) throw new Error('Concurrent idempotency state missing');
+
+    if (existing.requestHash !== requestHash) {
+      return { status: 409, body: { error: 'Idempotency key reused with different parameters' } };
+    }
+    if (existing.status === 'processing') {
+      return { status: 409, body: { error: 'Payment is already being processed' } };
+    }
+    return { status: existing.responseCode ?? 200, body: existing.responseBody };
+  }
+
+  try {
+    // 同时将幂等键透传给 Stripe 等上游支付网关
+    const result = await chargeGateway(payload, idempotencyKey);
+    await db.markCompleted(payload.userId, idempotencyKey, 200, result);
+    return { status: 200, body: result };
+  } catch (err) {
+    await db.markFailed(payload.userId, idempotencyKey);
+    throw err;
+  }
+}
+```
+
+---
+
+## 3. 重试策略与错误分类
+
+**问题：** 客户端或微服务应该对哪些错误发起重试？如何避免重试风暴（retry storms）？
+
+**资深回答：**
+
+我只针对**幂等操作**（或受幂等键保护的写操作）重试**瞬时故障（transient failures）**，包括 `429 Too Many Requests`、`502/503/504` 以及网络超时。对于确定性的 `4xx` 参数校验或鉴权错误（`400`、`401`、`403`、`422`），绝不重试。
+
+为了防止下游服务降级时引发重试风暴造成雪崩，我会采用**指数退避加随机抖动（exponential backoff with jitter）**，严格限制最大重试次数，并在响应包含 `Retry-After` 头时优先遵循该等待时间。

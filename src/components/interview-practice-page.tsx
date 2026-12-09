@@ -144,7 +144,7 @@ export function InterviewPracticeTopicView({
 
       {(previous || next) && (
         <nav
-          aria-label="Topic pagination"
+          aria-label={copy.paginationAria}
           className="mt-14 grid gap-4 border-t border-border pt-8 sm:grid-cols-2"
         >
           {previous ? (

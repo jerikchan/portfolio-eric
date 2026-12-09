@@ -1,0 +1,73 @@
+## 1. 高级系统设计面试可复用的 6 步框架
+
+面对开放式系统设计题（例如“设计一个多租户 AI 对话工作区”或“设计一个协作式 SaaS 仪表盘”），切忌上来就直接画架构框图。建议遵循结构化的推进节奏：
+
+1. **明确需求与范围（3–5 分钟）：** 梳理核心功能主链路、用户角色、规模假设（DAU、QPS、请求体大小），以及一致性与延迟的优先级权衡。
+2. **定义核心 API 与数据模型（5 分钟）：** 明确关键接口、鉴权与多租户隔离模型、核心数据表结构，以及读写访问模式。
+3. **高层架构设计（5–8 分钟）：** 画出最小可行主链路：客户端 → Edge/CDN → API/BFF → 数据库 / 缓存 / 消息队列 / 外部 AI 或支付服务。
+4. **深入剖析 2–3 个核心瓶颈（15 分钟）：** 聚焦缓存策略、流式传输、幂等性、限流、并发控制或异步后台任务。
+5. **故障模式与可观测性（5 分钟）：** 第三方 API 超时怎么办？明确重试策略、熔断器、死信队列（DLQ）、核心指标与结构化日志。
+6. **方案取舍与演进路线（3 分钟）：** 区分 v1 阶段足够简单可靠的落地方案，以及业务增长 10 倍量级后的架构演进方向。
+
+---
+
+## 2. 深度案例剖析：设计多模型 AI 对话与流式后端
+
+**问题：** 如何设计一个支持多模型提供商（OpenAI、Claude、本地模型）、向浏览器流式输出 token、可靠持久化对话历史并严格执行用量配额的 AI 助手后端？
+
+**资深回答：**
+
+- **传输协议：** 基于 HTTP 使用 **Server-Sent Events (SSE)** 实现单向 token 流式推送（比 WebSocket 更轻量，且天然兼容 HTTP/2、反向代理与负载均衡器）。
+- **Provider 抽象层：** 在服务端定义统一的内部流式接口，将不同模型提供商的分块格式差异收敛在后端，避免前端耦合特定厂商的数据结构。
+- **持久化与可靠性：** 在开启上游模型流之前先将用户消息落库；服务端边转发边缓冲 token，在流正常结束时写入完整助手回复与实际 token 消耗（若用户中途取消，则写入已生成内容并标记 `status = 'interrupted'`）。
+- **配额控制与防刷保护：** 在边缘节点或 API 网关按工作区执行限流（令牌桶或滑动窗口），开流前预检或预扣额度，并在流结束后异步核销真实 token 用量，防止恶意并发刷爆账单。
+
+```ts
+// Next.js Route Handler / Node HTTP 中的标准化 SSE 流式响应
+export async function streamAssistantResponse(
+  prompt: string,
+  signal: AbortSignal,
+  streamFromProvider: (prompt: string, signal: AbortSignal) => AsyncIterable<string>,
+  onComplete: (fullText: string) => Promise<void>,
+): Promise<Response> {
+  const encoder = new TextEncoder();
+
+  const stream = new ReadableStream({
+    async start(controller) {
+      let fullText = '';
+      try {
+        for await (const chunk of streamFromProvider(prompt, signal)) {
+          fullText += chunk;
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ delta: chunk })}\n\n`));
+        }
+        await onComplete(fullText);
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ done: true })}\n\n`));
+        controller.close();
+      } catch (err) {
+        if (!signal.aborted) {
+          controller.enqueue(
+            encoder.encode(`event: error\ndata: ${JSON.stringify({ message: 'Stream interrupted' })}\n\n`),
+          );
+        }
+        controller.close();
+      }
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+    },
+  });
+}
+```
+
+---
+
+## 3. 面试高信噪比权衡表达（Trade-offs）
+
+- **同步 vs. 异步：** “如果用户需要即时确认，就把核心写操作保持在同步链路内，而将通知推送、账单导出或向量化（Embeddings）任务剥离到异步队列处理。”
+- **缓存失效策略：** “分析卡片可以容忍 30 秒的数据延迟，因此使用短 TTL 缓存远比引入复杂的分布式主动缓存失效机制更简单、更安全。”
+- **单体 vs. 微服务：** “我会优先采用边界清晰的模块化单体来保持部署和事务处理的简洁性；只有当扩缩容特征、故障爆炸半径或团队职责边界真正证明运维成本物有所值时，才拆分独立的 Worker 或微服务。”

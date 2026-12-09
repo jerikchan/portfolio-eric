@@ -14,8 +14,6 @@ I would also make sure the payment state is handled consistently and that the cl
 
 So, the frontend loading state is one layer of protection, while backend idempotency is essential for financial correctness.
 
-**中文要点：** 仅在前端禁用按钮远远不够，网络超时重试、多标签页并发、弱网重连都会导致同一笔支付请求多次到达服务端。必须由客户端为每次支付意图生成唯一的 `Idempotency-Key`，后端借助数据库唯一约束/原子锁记录并复用首次处理结果，同时支持安全查询最终状态，保证金融级正确性。
-
 ---
 
 ## 2. Production Pattern: Backend Idempotency Key Implementation
@@ -97,5 +95,3 @@ export async function handleCreatePayment(
 I only retry **transient failures** (`429 Too Many Requests`, `502/503/504`, network timeouts) on **idempotent operations** (or mutations guarded by an idempotency key). I never retry deterministic `4xx` validation or auth errors (`400`, `401`, `403`, `422`).
 
 To prevent retry storms when a downstream service is degraded, I use **exponential backoff with jitter**, cap max attempts, and respect `Retry-After` headers when provided.
-
-**中文要点：** 仅对幂等请求或带幂等键的写操作重试瞬时故障（`429`、`5xx`、超时），绝不重试确定性 `4xx` 错误；重试必须采用「指数退避 + 随机抖动（Jitter）」并限制最大次数，防止雪崩。

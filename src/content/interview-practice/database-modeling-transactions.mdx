@@ -12,8 +12,6 @@ Next, I run `EXPLAIN (ANALYZE, BUFFERS)` on the slow SQL query to inspect the ac
 - Check for **offset pagination** (`OFFSET 50000`) scanning and discarding rows, and switch to **keyset / cursor pagination** when deep paging is needed.
 - Ensure indexes in production are created with `CREATE INDEX CONCURRENTLY` so writes are not blocked.
 
-**中文要点：** 先确认是应用层 N+1 查询还是单条 SQL 慢；对慢查询执行 `EXPLAIN (ANALYZE, BUFFERS)` 看真实执行计划，重点检查全表扫描、联合索引列顺序（等值条件在前、范围/排序在后）、深分页改游标分页，并且线上建索引用 `CONCURRENTLY` 避免锁表阻塞写入。
-
 ```sql
 -- 1. Inspect real execution cost and buffer reads
 EXPLAIN (ANALYZE, BUFFERS)
@@ -55,8 +53,6 @@ Depending on contention level, I use one of three database-enforced patterns:
 
 I also back it up with a database `CHECK (used <= seat_limit)` constraint as a last line of defense.
 
-**中文要点：** 应用层“先读后写”在并发下必然超卖。首选单条原子条件更新（`WHERE used < seat_limit`）；涉及多表强一致更新时在短事务内使用 `SELECT ... FOR UPDATE`；低冲突编辑场景可用 `version` 乐观锁，并叠加数据库 `CHECK` 约束兜底。
-
 ```sql
 -- Atomic seat allocation with database-level guard
 UPDATE workspace_quotas
@@ -80,5 +76,3 @@ I use the **Expand and Contract** pattern instead of a single destructive `ALTER
 2. **Backfill**: Backfill historical rows in small batches to avoid replication lag and table bloat.
 3. **Switch reads**: Deploy code reading from the new column (with fallback if needed), then validate metrics.
 4. **Contract**: Stop writing to the old column and drop it in a separate, later deployment.
-
-**中文要点：** 线上大表变更采用「扩展-双写-回填-切读-收缩（Expand & Contract）」四步法，避免一次性破坏性 `ALTER TABLE` 导致旧版本实例报错或长时间锁表。

@@ -10,8 +10,6 @@ However, edge compute is **not** a silver bullet:
 - **Great for the Edge:** Auth/JWT verification, A/B routing, geolocation redirects, request normalization, rate limiting, API gateway proxying, and caching/transforming responses near users.
 - **Keep Regional (near the DB):** Queries requiring multiple sequential round-trips to a single primary PostgreSQL database. Moving compute 10ms closer to the user while adding 150ms × 5 database round-trips makes latency **worse**, not better.
 
-**中文要点：** Cloudflare Workers 基于 V8 Isolate，冷启动几乎为零且贴近用户，非常适合做鉴权、路由改写、边缘限流、响应缓存与轻量代理；但如果接口需要频繁串行查单个中心化数据库，把计算放到离库很远的边缘反而会放大跨洋 RTT 延迟，这类重数据库事务仍应靠近数据源部署。
-
 ---
 
 ## 2. How do you design HTTP & CDN caching without serving stale or leaked private data?
@@ -24,8 +22,6 @@ However, edge compute is **not** a silver bullet:
 2. **Public read-heavy APIs / marketing pages:** `Cache-Control: public, s-maxage=60, stale-while-revalidate=300` — edge serves cached content for 60s and refreshes asynchronously in the background for up to 5 minutes, keeping origin load flat during traffic spikes.
 3. **Authenticated / user-specific responses:** `Cache-Control: private, no-store` — explicitly forbids shared CDN proxies from caching personal data and prevents cross-user cache leakage.
 4. **Vary & cache keys:** Always audit `Vary` headers and custom cache keys so localized or compressed responses never collide.
-
-**中文要点：** 静态带 Hash 资源配 `immutable` 长缓存；公开高频读接口用 `s-maxage + stale-while-revalidate` 抗流量洪峰；带用户态的私有数据严格使用 `private, no-store` 严防 CDN 串号泄密。
 
 ```ts
 interface Env {

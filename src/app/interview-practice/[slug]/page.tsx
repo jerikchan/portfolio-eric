@@ -12,7 +12,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const topic = await getInterviewTopic(decodeURIComponent(slug));
+  const topic = await getInterviewTopic(decodeURIComponent(slug), 'en');
   if (!topic) {
     return buildPageMetadata({
       title: 'Interview Practice',
@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function InterviewPracticeTopicPage({ params }: Props) {
   const { slug } = await params;
-  const topic = await getInterviewTopic(decodeURIComponent(slug));
+  const topic = await getInterviewTopic(decodeURIComponent(slug), 'en');
   if (!topic) {
     notFound();
   }

@@ -14,8 +14,6 @@ In practice, the cleanest fixes are structural:
 3. **Use `useTransition` or `useDeferredValue`** to keep typing responsive while deferring heavy list filtering.
 4. Apply `memo` / `useCallback` selectively only when profiling confirms an expensive child is re-rendering unnecessarily.
 
-**中文要点：** 先用 React DevTools Profiler 定位真正耗时的渲染，而不是盲目套 `memo`/`useMemo`。优先通过状态下沉（colocation）、`children` 组合隔离重渲染子树，以及 `useTransition` / `useDeferredValue` 保证输入流畅，再针对高成本子组件精准优化。
-
 ```tsx
 'use client';
 
@@ -72,8 +70,6 @@ I keep components as **Server Components by default** for data fetching, static 
 
 I push `'use client'` boundaries **as far down the tree as possible** — only around interactive leaves such as forms, drawers, filters, or browser-API hooks. When a Client Component needs to wrap server-rendered content (like a modal, tab shell, or layout), I pass the server subtree via `children` rather than importing it inside the client module.
 
-**中文要点：** 默认优先 Server Component（数据获取、敏感逻辑、零客户端 JS 体积），把 `'use client'` 下沉到最小交互叶子节点；若客户端外壳需要包裹服务端内容，通过 `children` 插槽传递，避免把整个子树拉进客户端 bundle。
-
 ```tsx
 // app/dashboard/page.tsx (Server Component)
 import { FilterShell } from '@/components/filter-shell';
@@ -108,8 +104,6 @@ Second, it helps prevent duplicate submissions. For example, if a user clicks a 
 From an engineering perspective, we should manage the loading state properly by disabling the button while the request is in progress and handling different outcomes, such as success, failure, and timeout. We also need to make sure the loading state is cleared correctly in `finally`, even if the request fails.
 
 So, a good loading state is not just a UI detail. It's part of the overall interaction design and request lifecycle management.
-
-**中文要点：** Loading 状态既提供即时反馈、降低用户不确定性，也能在前端层防止连点重复提交。工程上要在请求期间禁用按钮、处理成功/失败/超时，并在 `finally` 中保证状态复位。同时要明确：前端禁用只是第一道防线，支付等关键写入仍需后端幂等键保障（详见 API 与支付幂等专题）。
 
 ```tsx
 'use client';
@@ -148,4 +142,4 @@ export function SubmitPaymentButton({ onSubmit }: { onSubmit: (key: string) => P
 }
 ```
 
-**Vocabulary:** immediate feedback（即时反馈）；duplicate submissions（重复提交）；request lifecycle（请求生命周期）；colocate state（状态下沉）；referential stability（引用稳定性）。
+**Vocabulary:** immediate feedback; duplicate submissions; request lifecycle; colocate state; referential stability.

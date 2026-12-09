@@ -6,7 +6,9 @@ import {
   interviewTopics,
   type CompetencyDimension,
   type InterviewTopicMeta,
+  type InterviewTopicSlug,
 } from '@/resources/interview-practice';
+import type { Locale } from '@/resources/resume-projects';
 
 export interface InterviewTopicData {
   meta: InterviewTopicMeta;
@@ -14,32 +16,69 @@ export interface InterviewTopicData {
   Component: ComponentType<{ components?: MDXComponents }>;
 }
 
-const topicImporters: Record<string, () => Promise<{ default: ComponentType<{ components?: MDXComponents }> }>> = {
-  'react-rendering-state': () => import('@/content/interview-practice/react-rendering-state.mdx'),
-  'frontend-architecture-typescript': () => import('@/content/interview-practice/frontend-architecture-typescript.mdx'),
-  'api-idempotency-payments': () => import('@/content/interview-practice/api-idempotency-payments.mdx'),
-  'database-modeling-transactions': () => import('@/content/interview-practice/database-modeling-transactions.mdx'),
-  'fullstack-system-design': () => import('@/content/interview-practice/fullstack-system-design.mdx'),
-  'aws-lambda-serverless': () => import('@/content/interview-practice/aws-lambda-serverless.mdx'),
-  'cloudflare-edge-networking': () => import('@/content/interview-practice/cloudflare-edge-networking.mdx'),
-  'docker-cicd-observability': () => import('@/content/interview-practice/docker-cicd-observability.mdx'),
-  'self-intro-and-positioning': () => import('@/content/interview-practice/self-intro-and-positioning.mdx'),
-  'behavioral-collaboration': () => import('@/content/interview-practice/behavioral-collaboration.mdx'),
-  'demonstrating-senior-value': () => import('@/content/interview-practice/demonstrating-senior-value.mdx'),
-  'english-corrections-routine': () => import('@/content/interview-practice/english-corrections-routine.mdx'),
+type TopicImporter = () => Promise<{ default: ComponentType<{ components?: MDXComponents }> }>;
+
+const topicImporters: Record<InterviewTopicSlug, Record<Locale, TopicImporter>> = {
+  'react-rendering-state': {
+    en: () => import('@/content/interview-practice/react-rendering-state.mdx'),
+    'zh-CN': () => import('@/content/interview-practice/react-rendering-state.zh-CN.mdx'),
+  },
+  'frontend-architecture-typescript': {
+    en: () => import('@/content/interview-practice/frontend-architecture-typescript.mdx'),
+    'zh-CN': () => import('@/content/interview-practice/frontend-architecture-typescript.zh-CN.mdx'),
+  },
+  'api-idempotency-payments': {
+    en: () => import('@/content/interview-practice/api-idempotency-payments.mdx'),
+    'zh-CN': () => import('@/content/interview-practice/api-idempotency-payments.zh-CN.mdx'),
+  },
+  'database-modeling-transactions': {
+    en: () => import('@/content/interview-practice/database-modeling-transactions.mdx'),
+    'zh-CN': () => import('@/content/interview-practice/database-modeling-transactions.zh-CN.mdx'),
+  },
+  'fullstack-system-design': {
+    en: () => import('@/content/interview-practice/fullstack-system-design.mdx'),
+    'zh-CN': () => import('@/content/interview-practice/fullstack-system-design.zh-CN.mdx'),
+  },
+  'aws-lambda-serverless': {
+    en: () => import('@/content/interview-practice/aws-lambda-serverless.mdx'),
+    'zh-CN': () => import('@/content/interview-practice/aws-lambda-serverless.zh-CN.mdx'),
+  },
+  'cloudflare-edge-networking': {
+    en: () => import('@/content/interview-practice/cloudflare-edge-networking.mdx'),
+    'zh-CN': () => import('@/content/interview-practice/cloudflare-edge-networking.zh-CN.mdx'),
+  },
+  'docker-cicd-observability': {
+    en: () => import('@/content/interview-practice/docker-cicd-observability.mdx'),
+    'zh-CN': () => import('@/content/interview-practice/docker-cicd-observability.zh-CN.mdx'),
+  },
+  'self-intro-and-positioning': {
+    en: () => import('@/content/interview-practice/self-intro-and-positioning.mdx'),
+    'zh-CN': () => import('@/content/interview-practice/self-intro-and-positioning.zh-CN.mdx'),
+  },
+  'behavioral-collaboration': {
+    en: () => import('@/content/interview-practice/behavioral-collaboration.mdx'),
+    'zh-CN': () => import('@/content/interview-practice/behavioral-collaboration.zh-CN.mdx'),
+  },
+  'demonstrating-senior-value': {
+    en: () => import('@/content/interview-practice/demonstrating-senior-value.mdx'),
+    'zh-CN': () => import('@/content/interview-practice/demonstrating-senior-value.zh-CN.mdx'),
+  },
+  'english-corrections-routine': {
+    en: () => import('@/content/interview-practice/english-corrections-routine.mdx'),
+    'zh-CN': () => import('@/content/interview-practice/english-corrections-routine.zh-CN.mdx'),
+  },
 };
 
 export function listInterviewTopics(): InterviewTopicMeta[] {
   return interviewTopics;
 }
 
-export async function getInterviewTopic(slug: string): Promise<InterviewTopicData | null> {
+export async function getInterviewTopic(slug: string, locale: Locale = 'en'): Promise<InterviewTopicData | null> {
   const meta = getTopicMeta(slug);
-  const importer = topicImporters[slug];
-  if (!meta || !importer) {
+  if (!meta) {
     return null;
   }
-  const mod = await importer();
+  const mod = await topicImporters[meta.slug][locale]();
   return {
     meta,
     dimension: getDimensionById(meta.dimensionId),

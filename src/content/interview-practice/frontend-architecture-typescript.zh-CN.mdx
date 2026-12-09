@@ -1,0 +1,95 @@
+## 1. 如何组织不断膨胀的 TypeScript/React 代码库，让多名工程师能安全协作交付？
+
+**问题：** 随着前端 SaaS 代码库的功能模块与参与工程师不断增加，你如何保持模块边界清晰，避免意大利面条式的耦合？
+
+**资深回答：**
+
+我按**业务域 / 功能模块（feature / domain modules）**划分目录，而不是堆进庞大的技术分类目录（`components/`、`hooks/`、`utils/`），同时将通用 UI 基础原语和基础设施工具收敛到轻量且边界明确的共享层中。
+
+每个功能模块通过清晰的公开入口（`index.ts` 或明确的入口组件）对外暴露能力，避免内部状态和私有子组件泄漏到其他业务域。在此基础上，我启用严格的 TypeScript 编译选项，配合 ESLint 规则拦截禁止的跨模块引用，并在 CI 中自动执行检查，让架构规范由工具链强制守护，而不是只靠人工 Code Review 记忆。
+
+---
+
+## 2. TypeScript 类型在运行时会擦除，如何保护 API 与表单边界？
+
+**问题：** TypeScript 提供了编译期类型安全，但外部 API 响应和用户输入在运行时仍可能不符合预期。你如何处理？
+
+**资深回答：**
+
+我将所有外部输入边界（HTTP 响应、Webhook 载荷、URL 查询参数、环境变量和表单输入）在完成校验前一律视为 `unknown`。
+
+我不会使用不安全的 `as MyType` 类型断言强转，而是在系统入口边界使用运行时 Schema 校验器（例如 Zod）或显式类型守卫（type guards）做解析，并直接从 Schema 推导出 TypeScript 静态类型。这样能把运行时校验和静态类型统一到单一事实来源（single source of truth），让异常数据在边界处尽早失败并上报可定位的错误遥测，而不是流入 UI 深处引发难以排查的 `Cannot read properties of undefined` 崩溃。
+
+```ts
+export interface BillingSummary {
+  accountId: string;
+  plan: 'free' | 'pro' | 'enterprise';
+  activeSeats: number;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+export function parseBillingSummary(raw: unknown): BillingSummary {
+  if (!isRecord(raw)) {
+    throw new Error('Invalid billing payload: expected object');
+  }
+
+  const { accountId, plan, activeSeats } = raw;
+  const validPlans = ['free', 'pro', 'enterprise'] as const;
+
+  if (
+    typeof accountId !== 'string' ||
+    typeof activeSeats !== 'number' ||
+    !validPlans.includes(plan as BillingSummary['plan'])
+  ) {
+    throw new Error('Invalid billing payload: schema mismatch');
+  }
+
+  return {
+    accountId,
+    plan: plan as BillingSummary['plan'],
+    activeSeats,
+  };
+}
+```
+
+---
+
+## 3. 在客户端数据请求中如何处理错误、超时与竞态条件？
+
+**问题：** 如果用户快速切换标签页或频繁修改搜索筛选条件，一个较早发出但响应更慢的请求在较新的请求之后才返回，会发生什么？该如何解决？
+
+**资深回答：**
+
+乱序响应覆盖新数据是典型的前端竞态缺陷。如果是在 Effect 中直接使用原生 `fetch`，我一定会传入 `AbortController` 的 `signal`，并在 Effect 的清理函数中取消未完成的请求，确保过期响应绝不会覆盖最新状态。
+
+在生产级应用中，我倾向于使用专门的服务端状态管理库（如 TanStack Query），由它统一且可靠地处理请求去重、取消、`stale-while-revalidate` 缓存、带退避策略的错误重试以及错误状态管理。
+
+```ts
+export async function fetchWithTimeout(
+  url: string,
+  options: RequestInit = {},
+  timeoutMs = 8000,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  // 如果调用方传入了上游取消信号，同步监听并联动中止
+  const upstreamSignal = options.signal;
+  const onUpstreamAbort = () => controller.abort();
+  upstreamSignal?.addEventListener('abort', onUpstreamAbort, { once: true });
+
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status} while fetching ${url}`);
+    }
+    return response;
+  } finally {
+    clearTimeout(timer);
+    upstreamSignal?.removeEventListener('abort', onUpstreamAbort);
+  }
+}
+```

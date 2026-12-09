@@ -1,0 +1,106 @@
+## 1. 如何为 Node.js / Next.js 编写构建迅速、安全且生产就绪的 Dockerfile？
+
+**问题：** 生产级别的 Dockerfile 与本地随手能跑的配置有什么本质区别？
+
+**资深回答：**
+
+生产级 Dockerfile 的核心优化目标围绕**构建缓存命中率、最小化镜像体积、可复现性与安全性**展开：
+1. **多阶段构建（Multi-stage builds）：** 在 `builder` 阶段安装编译工具并构建 TypeScript / Next.js，最后仅将最小运行时产物（如 Next.js `standalone` 输出）拷贝进精简的最终运行镜像，剥离构建期冗余依赖。
+2. **最大化利用层缓存顺序：** 先拷贝 `package.json` 与 `pnpm-lock.yaml` 并执行 `pnpm install --frozen-lockfile`，再拷贝业务源码。只要锁文件不变，依赖安装层就能持续命中缓存。
+3. **非 root 运行用户：** 创建并切换到专用的非特权用户（`USER nextjs`），一旦容器被攻破，可将安全爆炸半径降至最低。
+4. **严谨的 `.dockerignore`：** 排除 `node_modules`、`.git`、`.next` 以及本地 `.env` 文件，既防止敏感密钥被打进镜像层，也能保持极小的构建上下文传输体积。
+
+```dockerfile
+# syntax=docker/dockerfile:1
+
+FROM node:22-alpine AS base
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+RUN corepack enable
+
+# 1. 安装依赖（除非 lockfile 变更，否则命中缓存）
+FROM base AS deps
+WORKDIR /app
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+
+# 2. 构建应用产物
+FROM base AS builder
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN pnpm build
+
+# 3. 最小化生产运行镜像（非 root 用户）
+FROM node:22-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=3000
+
+RUN addgroup --system --gid 1001 nodejs \
+ && adduser --system --uid 1001 nextjs
+
+COPY --from=builder --chown=nextjs:nodejs /app/public ./public
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+
+USER nextjs
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \
+  CMD wget -qO- http://127.0.0.1:3000/api/health || exit 1
+
+CMD ["node", "server.js"]
+```
+
+---
+
+## 2. 如何设计一条安全可靠且支持极速回滚的 CI/CD 发布流水线？
+
+**问题：** 请完整讲讲你理想中从提交 Pull Request 到生产部署的流水线机制，以及线上发版引发故障时的应对方案。
+
+**资深回答：**
+
+- **PR 阶段（快速质量门禁）：** 并行执行类型检查（typecheck）、代码规范（lint）、单元与集成测试，以及生产构建校验。把整体 PR 门禁耗时控制在 5 分钟以内，避免研发因等待过久而绕过检查。
+- **不可变构建产物（Immutable artifacts）：** 严格遵循“一次构建，多处推进”原则，使用精确的 Git SHA 为 Docker 镜像打标签（绝不使用易变的 `:latest`），将完全相同的镜像产物从 Staging 推进至 Production。
+- **平滑发布与秒级回滚：** 结合容器健康检查（Healthcheck）采用滚动更新或蓝绿发布。一旦发版后错误率或 p95 延迟飙升，立即将线上流量切回上一个经过验证的不可变 SHA 镜像；同时在数据库变更上严格执行向后兼容策略（Expand & Contract 模式），确保代码随时可独立回滚。
+
+```yaml
+name: CI & Release
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm build
+```
+
+---
+
+## 3. 生产环境排障与可观测性实战清单
+
+**问题：** 用户反馈线上偶发 500 错误，但你在本地始终无法复现。你会按什么步骤排查？
+
+**资深回答：**
+
+1. **先评估故障爆炸半径：** 查看监控大盘与告警曲线，确认问题仅影响个别用户、单一接口还是全站流量？报错时间点是否与最近的发版变更或第三方依赖抖动高度重合？
+2. **借助关联 ID 全链路追踪：** 在边缘网关注入统一的 `requestId` / `traceId`，并输出结构化 JSON 日志（包含 `level`、`requestId`、`userId`、`route`、`durationMs`、`errorCode`），从而跨前端、API、消息队列与数据库精准串起单次失败请求的完整轨迹。
+3. **排查底层资源饱和度：** 检查容器 CPU、内存使用率（是否触发 OOM Kill）、Node.js 事件循环延迟（Event-loop lag）、数据库连接池耗尽，以及上游接口超时。
+4. **先止损，再追根溯源：** 第一时间通过版本回滚或关闭特性开关（Feature Flag）恢复用户体验；随后提取精确复现条件、补齐防回归测试，并组织无指责复盘（Blameless Postmortem）沉淀长效防护机制。

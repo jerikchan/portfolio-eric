@@ -1,0 +1,78 @@
+## 1. 在生产环境中如何排查并优化缓慢的 PostgreSQL 查询？
+
+**问题：** 随着数据量增长，一个查询某组织近期订单列表的 API 接口耗时突然从 40ms 恶化到 3 秒。请讲讲你的排查思路。
+
+**资深回答：**
+
+首先，我会确认延迟发生在数据库层还是应用代码层（例如应用层循环触发了 **N+1 查询**，每行记录额外发起一次 SQL）。
+
+接着，我会在慢 SQL 上执行 `EXPLAIN (ANALYZE, BUFFERS)`，查看真实的执行计划与缓冲区读取开销，而不是凭空猜测：
+- 检查本应走索引的大表是否退化成了**全表顺序扫描（Sequential Scans）**。
+- 核对**联合索引的列顺序（composite index column order）**：等值过滤列放前面，范围过滤与排序列放后面。
+- 检查是否存在深分页 **Offset 分页**（如 `OFFSET 50000`）导致扫描并丢弃大量前置行；需要深翻页时改为**游标分页（keyset / cursor pagination）**。
+- 在生产环境新增索引时，务必使用 `CREATE INDEX CONCURRENTLY`，避免锁表阻塞线上写入。
+
+```sql
+-- 1. 查看真实的执行耗时与缓冲区读取情况
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id, status, total_cents, created_at
+FROM orders
+WHERE organization_id = 'org_123'
+  AND status = 'paid'
+ORDER BY created_at DESC, id DESC
+LIMIT 20;
+
+-- 2. 在线并发创建匹配过滤与排序顺序的联合索引，不阻塞写入
+CREATE INDEX CONCURRENTLY idx_orders_org_status_created
+ON orders (organization_id, status, created_at DESC, id DESC);
+
+-- 3. 使用游标（Keyset）分页替代低效的深层 OFFSET
+SELECT id, status, total_cents, created_at
+FROM orders
+WHERE organization_id = 'org_123'
+  AND status = 'paid'
+  AND (created_at, id) < ('2026-12-01T10:00:00Z', 'ord_987')
+ORDER BY created_at DESC, id DESC
+LIMIT 20;
+```
+
+---
+
+## 2. 如何防止共享状态（如库存或席位配额）上的竞态条件？
+
+**问题：** 两名用户在同一毫秒点击了“领取最后一个席位”。你如何保证绝对不会超卖？
+
+**资深回答：**
+
+在应用内存里做“先读后写”在并发下必然失效，因为两个请求都会在任一方写入前读到 `available = 1`。
+
+根据锁竞争激烈程度与业务场景，我会采用三种由数据库强约束的模式之一：
+1. **单条原子条件 `UPDATE`**：`UPDATE quotas SET used = used + 1 WHERE id = $1 AND used < limit RETURNING used`。只需一次数据库往返，速度快，且不持有长事务锁。
+2. **悲观行级锁（`SELECT ... FOR UPDATE`）**：当需要跨多张表保持强一致联动更新时，在短事务内锁定目标行。
+3. **乐观并发控制（`version` 版本号列）**：适用于冲突概率低、跨越用户交互编辑周期的更新流程。
+
+此外，我还会加上数据库的 `CHECK (used <= seat_limit)` 约束作为最后一道防线。
+
+```sql
+-- 带数据库级条件守卫的原子席位扣减
+UPDATE workspace_quotas
+SET used_seats = used_seats + 1,
+    updated_at = NOW()
+WHERE workspace_id = $1
+  AND used_seats < seat_limit
+RETURNING used_seats, seat_limit;
+```
+
+---
+
+## 3. 如何执行零停机的数据库 Schema 迁移？
+
+**问题：** 你需要在一张拥有数百万行数据的在线生产表上重命名字段或修改字段类型。如何安全发布？
+
+**资深回答：**
+
+我会采用**扩展与收缩（Expand and Contract）**模式，而不是直接执行单次破坏性的 `ALTER TABLE`：
+1. **扩展（Expand）**：新增可为空（nullable）的新列，并发布代码同时向旧列和新列**双写**。
+2. **回填（Backfill）**：按小批次分批回填历史存量数据，避免引发主从复制延迟和表膨胀（table bloat）。
+3. **切读（Switch reads）**：发布代码改为从新列读取（必要时保留读旧列的兜底），并观察验证监控指标。
+4. **收缩（Contract）**：在后续独立的一次发布中停止写入旧列，并安全删除旧列。

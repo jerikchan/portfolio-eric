@@ -10,8 +10,6 @@ A production Dockerfile optimizes for **build cache speed, small image size, rep
 3. **Non-root user:** Create and switch to a dedicated non-root user (`USER nextjs`) to reduce blast radius if a container is compromised.
 4. **Clean `.dockerignore`:** Exclude `node_modules`, `.git`, `.next`, and local `.env` files so secrets never leak into image layers and build context stays tiny.
 
-**中文要点：** 生产 Dockerfile 聚焦四件事：多阶段构建剥离构建依赖以瘦身镜像、先拷贝 lockfile 再拷贝源码以最大化缓存命中、使用非 root 用户降低安全爆炸半径、用 `.dockerignore` 防止 `.env` 和无用目录打进镜像层。
-
 ```dockerfile
 # syntax=docker/dockerfile:1
 
@@ -67,8 +65,6 @@ CMD ["node", "server.js"]
 - **Immutable artifacts:** Build once (a Docker image tagged with the Git SHA, never `:latest`) and promote the exact same artifact from staging to production.
 - **Safe rollout & rollback:** Use health checks + rolling or blue-green deployments. If error rates or p95 latency spike after release, roll back immediately by re-pointing traffic to the previous immutable image SHA, while keeping database migrations backward-compatible (Expand & Contract).
 
-**中文要点：** PR 阶段并行跑 lint / typecheck / 测试 / 构建；构建产物用 Git SHA 不可变镜像标记（杜绝 `:latest`），同一份产物从 Staging 推进到 Production；发布配合健康检查与蓝绿/滚动切换，异常时秒级切回上一版 SHA 镜像，且数据库变更保持向后兼容。
-
 ```yaml
 name: CI & Release
 
@@ -108,5 +104,3 @@ jobs:
 2. **Trace with correlation IDs:** Attach a `requestId` / `traceId` at the edge/gateway and log structured JSON (`level`, `requestId`, `userId`, `route`, `durationMs`, `errorCode`) so I can follow a single failing request across frontend, API, queue, and database.
 3. **Check resource saturation:** Inspect CPU, memory (OOM kills), event-loop lag, DB connection pool exhaustion, and upstream timeouts.
 4. **Mitigate then root-cause:** Roll back or toggle a feature flag to stop user impact first, capture the exact repro, add a regression test, and run a blameless postmortem.
-
-**中文要点：** 生产排障先定影响面与变更相关性 → 通过全链路 `requestId` 结构化 JSON 日志定位精确报错点 → 排查资源瓶颈（内存 OOM、事件循环阻塞、DB 连接池耗尽、上游超时）→ 先止损（回滚/关开关）再补回归测试和无指责复盘。

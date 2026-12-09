@@ -185,8 +185,8 @@ export default function InterviewPracticeMenu({ locale, activeSlug }: InterviewP
       </div>
 
       {/* Desktop Left Floating Sidebar */}
-      <aside className="hidden lg:block lg:w-72 xl:w-80 shrink-0">
-        <div className="sticky top-20 max-h-[calc(100vh-6.5rem)] overflow-y-auto rounded-2xl border border-border bg-surface/90 p-4 shadow-sm backdrop-blur-md">
+      <aside className="hidden lg:block lg:sticky lg:top-20 lg:self-start lg:w-72 xl:w-80 shrink-0">
+        <div className="max-h-[calc(100vh-6.5rem)] overflow-y-auto rounded-2xl border border-border bg-surface/90 p-4 shadow-sm backdrop-blur-md">
           <MenuContent locale={locale} activeSlug={activeSlug} />
         </div>
       </aside>

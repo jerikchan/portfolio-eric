@@ -1,0 +1,72 @@
+## 1. Cloudflare Workers 与 AWS Lambda 有何本质区别？哪些逻辑适合跑在边缘（Edge）？
+
+**问题：** 在什么场景下你会选择运行在边缘的 Cloudflare Workers，而不是区域级容器或 AWS Lambda？
+
+**资深回答：**
+
+Cloudflare Workers 运行在遍布全球数百个边缘节点（PoP）的 **V8 Isolates** 之上，而不是为每个实例拉起完整的操作系统容器或 microVM。这带来了近乎为零的冷启动（个位数毫秒级），并让计算尽可能贴近终端用户。
+
+不过，边缘计算并不是银弹：
+- **非常适合放在边缘（Edge）：** 鉴权与 JWT 校验、A/B 流量分流、基于地理位置的重定向、请求标准化、边缘限流、API 网关代理，以及在靠近用户侧缓存或转换响应数据。
+- **应保留在中心区域（靠近数据库）：** 需要对单一主库（如中心化 PostgreSQL）执行多次串行往返查询的接口。把计算往前推近用户 10ms，却换来 5 次跨洋数据库往返（每次 150ms），只会让整体延迟**显著恶化**而非改善。
+
+---
+
+## 2. 如何设计 HTTP 与 CDN 缓存策略，确保既不返回脏数据也不泄露用户隐私？
+
+**问题：** 在接入 Cloudflare 的架构中，你会如何分别为静态构建资源、公开动态页面以及带登录态的用户接口配置 `Cache-Control` 响应头？
+
+**资深回答：**
+
+1. **带内容哈希的不可变静态资源（`/_next/static/*`）：** 配置 `Cache-Control: public, max-age=31536000, immutable`。由于文件内容变更会直接改变文件名哈希，因此可以在浏览器与 CDN 侧安全地做永久强缓存。
+2. **读多写少的公开 API / 营销落地页：** 配置 `Cache-Control: public, s-maxage=60, stale-while-revalidate=300`。边缘节点在 60 秒内直接命中缓存返回，并在过期后的 5 分钟窗口内先返回旧缓存、同时异步回源刷新，在流量洪峰期间保持源站负载平稳。
+3. **带鉴权态 / 用户强相关的私有响应：** 配置 `Cache-Control: private, no-store`。明确禁止共享 CDN 代理节点缓存任何个人数据，彻底杜绝跨用户串号泄密风险。
+4. **严格审计 `Vary` 与自定义缓存键（Cache Key）：** 检查 `Vary` 响应头与边缘缓存键规则，确保多语言版本或不同压缩格式的响应不会发生缓存碰撞。
+
+```ts
+interface Env {
+  ORIGIN_URL: string;
+  RATE_LIMIT_KV: KVNamespace;
+}
+
+export default {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(request.url);
+
+    // 1. 针对公开只读目录接口的轻量边缘缓存
+    if (request.method === 'GET' && url.pathname.startsWith('/api/public/')) {
+      const cache = caches.default;
+      const cacheKey = new Request(url.toString(), request);
+      const cached = await cache.match(cacheKey);
+      if (cached) {
+        return cached;
+      }
+
+      const originResponse = await fetch(`${env.ORIGIN_URL}${url.pathname}${url.search}`);
+      const response = new Response(originResponse.body, originResponse);
+
+      if (originResponse.ok) {
+        response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+        // 非阻塞异步写入边缘缓存
+        ctx.waitUntil(cache.put(cacheKey, response.clone()));
+      }
+      return response;
+    }
+
+    // 2. 绝不在共享边缘节点缓存带登录态或写操作请求
+    const upstream = await fetch(`${env.ORIGIN_URL}${url.pathname}${url.search}`, request);
+    const passthrough = new Response(upstream.body, upstream);
+    passthrough.headers.set('Cache-Control', 'private, no-store');
+    return passthrough;
+  },
+};
+```
+
+---
+
+## 3. Cloudflare 生态核心组件速查（面试高频清单）
+
+- **Cloudflare DNS & Proxy（小黄云 Orange Cloud）：** 提供 Anycast DDoS 防护、边缘 TLS 卸载、HTTP/3 (QUIC)、WAF 防火墙规则，并隐藏源站真实 IP。
+- **R2：** 兼容 S3 API 的对象存储，核心优势是**零出口带宽费用（Zero Egress Fees）**，在高频媒体分发与文件下载场景下相比 AWS S3 可节省可观的流量账单。
+- **KV：** 全球复制、最终一致的键值存储，专为高并发读、低频写的配置下发、特性开关（Feature Flags）与会话元数据场景优化。
+- **D1 / Durable Objects：** D1 提供边缘托管 SQLite 数据库；Durable Objects 提供单线程强一致的有状态协调实例（Actor 模型），非常适合多人实时协作房间、WebSocket 状态编排以及精准分布式限流器。

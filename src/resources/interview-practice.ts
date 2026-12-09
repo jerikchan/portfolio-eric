@@ -8,10 +8,24 @@ export type CompetencyDimensionId =
   | 'leadership-communication'
   | 'english-practice';
 
+export type InterviewTopicSlug =
+  | 'react-rendering-state'
+  | 'frontend-architecture-typescript'
+  | 'api-idempotency-payments'
+  | 'database-modeling-transactions'
+  | 'fullstack-system-design'
+  | 'aws-lambda-serverless'
+  | 'cloudflare-edge-networking'
+  | 'docker-cicd-observability'
+  | 'self-intro-and-positioning'
+  | 'behavioral-collaboration'
+  | 'demonstrating-senior-value'
+  | 'english-corrections-routine';
+
 export type LocalizedText = Record<Locale, string>;
 
 export interface InterviewTopicMeta {
-  slug: string;
+  slug: InterviewTopicSlug;
   dimensionId: CompetencyDimensionId;
   title: LocalizedText;
   shortTitle: LocalizedText;
@@ -360,6 +374,7 @@ export const interviewPracticeCopy = {
     nextTopic: 'Next',
     allTopicsHint: 'Select any competency dimension or topic from the floating menu to read notes and code examples.',
     readTopic: 'Open topic',
+    paginationAria: 'Topic pagination',
   },
   'zh-CN': {
     eyebrow: 'ERIC CHAN · 面试知识库',
@@ -376,6 +391,7 @@ export const interviewPracticeCopy = {
     nextTopic: '下一篇',
     allTopicsHint: '从左侧悬浮目录按能力维度切换专题，或直接点击下方卡片进入独立子页面阅读。',
     readTopic: '进入专题',
+    paginationAria: '专题翻页导航',
   },
 } as const;
 

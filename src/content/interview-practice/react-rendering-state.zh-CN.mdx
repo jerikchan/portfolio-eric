@@ -1,0 +1,145 @@
+## 1. React 如何决定何时重新渲染？如何排查性能瓶颈？
+
+**问题：** 当用户在筛选输入框中打字时，一个复杂的看板视图感觉很卡顿。你如何排查并修复不必要的 React 重渲染？
+
+**资深回答：**
+
+当组件的 state 发生变化时，React 默认会重新渲染该组件，并递归重渲染其整个子树，即便子组件的 props 并没有改变。
+
+在到处套 `React.memo` 或 `useMemo` 之前，我会先用 React DevTools Profiler 做性能分析，定位在 commit 或 render 阶段真正耗时的组件。
+
+在实际工程中，最干净的修复方式是结构性的：
+1. **状态下沉（Colocate state）**：让高频变化的输入状态紧贴输入框本身，而不是放在页面根节点。
+2. **用 `children` 组合（Compose with `children`）**：当外层包装组件更新时，让高开销的兄弟子树保持引用稳定（referentially stable）。
+3. **使用 `useTransition` 或 `useDeferredValue`**：保持打字输入即时响应，同时延后繁重的列表筛选计算。
+4. 仅在 Profiler 确认某个高开销子组件确实发生了无意义重渲染时，才有选择地使用 `memo` / `useCallback`。
+
+```tsx
+'use client';
+
+import { useDeferredValue, useMemo, useState } from 'react';
+
+interface Item {
+  id: string;
+  name: string;
+  category: string;
+}
+
+export function SearchableCatalog({ items }: { items: Item[] }) {
+  const [query, setQuery] = useState('');
+  // 保持输入流畅响应，同时延后高开销的筛选计算
+  const deferredQuery = useDeferredValue(query);
+  const isStale = query !== deferredQuery;
+
+  const filtered = useMemo(() => {
+    const normalized = deferredQuery.trim().toLowerCase();
+    if (!normalized) return items;
+    return items.filter(
+      (item) =>
+        item.name.toLowerCase().includes(normalized) ||
+        item.category.toLowerCase().includes(normalized),
+    );
+  }, [items, deferredQuery]);
+
+  return (
+    <section>
+      <input
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Filter items..."
+      />
+      <ul className={isStale ? 'opacity-70 transition-opacity' : undefined}>
+        {filtered.map((item) => (
+          <li key={item.id}>{item.name}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+```
+
+---
+
+## 2. 在 Next.js App Router 中如何设计 Server Component 与 Client Component 的边界？
+
+**问题：** 你如何决定哪些部分保留为 Server Component，哪些部分划为 `'use client'` 边界？
+
+**资深回答：**
+
+我默认将组件保持为 **Server Component**，用于数据获取、静态内容、Markdown/MDX 渲染，以及任何涉及密钥或重型服务端专用库的逻辑。
+
+我会把 `'use client'` 边界**尽可能往组件树叶端下推**，只包裹真正需要交互的叶子节点，例如表单、抽屉、筛选器或依赖浏览器 API 的 Hook。当 Client Component（如弹窗、标签页外壳或布局容器）需要包裹服务端渲染内容时，我会通过 `children` 插槽传入服务端子树，而不是在客户端模块内部直接 `import` 它，从而避免把整个子树拉进客户端 bundle。
+
+```tsx
+// app/dashboard/page.tsx (Server Component)
+import { FilterShell } from '@/components/filter-shell';
+import { RevenueReport } from '@/components/revenue-report';
+
+export default async function DashboardPage() {
+  const metrics = await fetchQuarterlyMetrics();
+
+  return (
+    <FilterShell>
+      {/* 保持在服务端渲染，其依赖不会打包发送到客户端 */}
+      <RevenueReport metrics={metrics} />
+    </FilterShell>
+  );
+}
+```
+
+---
+
+## 3. 为什么按钮的加载状态很重要？在 React 中应如何管理？
+
+**问题：** 为什么点击按钮后展示加载状态（Loading state）很重要？
+
+**回答：**
+
+加载状态对用户体验和系统可靠性都很关键。
+
+第一，它向用户提供即时反馈（immediate feedback），让用户明确知道操作已被接收、系统正在处理请求，降低不确定性。
+
+第二，它能在前端层防止连点造成的重复提交（duplicate submissions）。例如用户多次点击支付按钮，应用可能会发出多个请求，进而引发重复扣款风险。
+
+从工程实现角度，我们需要在请求进行期间禁用按钮，并妥善处理成功、失败、超时等不同结果，同时确保无论请求成功还是异常退出，加载状态都能正确复位。此外还要明确，前端禁用按钮只是第一道防线，支付等关键写操作仍需配合幂等键（Idempotency-Key）由后端兜底。
+
+因此，良好的加载状态不只是 UI 细节，而是交互设计与请求生命周期（request lifecycle）管理的一部分。
+
+```tsx
+'use client';
+
+import { useRef, useState } from 'react';
+
+export function SubmitPaymentButton({ onSubmit }: { onSubmit: (key: string) => Promise<void> }) {
+  const [status, setStatus] = useState<'idle' | 'pending' | 'error'>('idle');
+  const [error, setError] = useState<string | null>(null);
+  // 每次用户支付意图对应一个稳定幂等键；仅在当次请求完成后才重新生成
+  const idempotencyKeyRef = useRef<string>(crypto.randomUUID());
+
+  async function handleClick() {
+    if (status === 'pending') return;
+    setStatus('pending');
+    setError(null);
+
+    try {
+      await onSubmit(idempotencyKeyRef.current);
+      idempotencyKeyRef.current = crypto.randomUUID();
+      setStatus('idle');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Request failed. Please retry.');
+      setStatus('error');
+    }
+  }
+
+  return (
+    <div>
+      <button type="button" disabled={status === 'pending'} onClick={handleClick}>
+        {status === 'pending' ? 'Processing...' : 'Confirm Payment'}
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}
+```
+
+**核心术语：** 即时反馈（immediate feedback）；重复提交（duplicate submissions）；请求生命周期（request lifecycle）；状态下沉（colocate state）；引用稳定性（referential stability）。
