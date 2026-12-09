@@ -6,8 +6,9 @@
   "packageManager": "pnpm@12.26.0",
   "sideEffects": false,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build && node optimize-css.ts",
+    "dev": "pnpm generate:skill && next dev",
+    "generate:skill": "node --experimental-strip-types scripts/generate-skill.mjs",
+    "build": "pnpm generate:skill && next build && node optimize-css.ts",
     "start": "next start",
     "lint": "eslint"
   },
@@ -30,6 +31,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "archiver": "^8.0.0",
     "babel-plugin-react-compiler": "1.0.0",
     "beasties": "0.4.2",
     "eslint": "^9",
@@ -38,4 +40,3 @@
     "typescript": "^5"
   }
 }
-

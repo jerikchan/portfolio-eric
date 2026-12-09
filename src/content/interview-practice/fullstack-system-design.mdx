@@ -1,0 +1,77 @@
+## 1. A Repeatable 6-Step Framework for Senior System Design Interviews
+
+When given an open-ended prompt (e.g., “Design a multi-tenant AI chat workspace” or “Design a collaborative SaaS dashboard”), don't jump straight to drawing boxes. Follow a structured flow:
+
+1. **Clarify requirements & scope (3–5 min):** Functional flows, user personas, scale assumptions (DAU, QPS, payload size), consistency vs. latency priority.
+2. **Define core API & data model (5 min):** Key endpoints, auth/tenancy model, primary tables, read vs. write patterns.
+3. **High-level architecture (5–8 min):** Client → Edge/CDN → API/BFF → Database / Cache / Queue / External AI or payment services.
+4. **Deep dive into 2–3 bottlenecks (15 min):** Caching, streaming, idempotency, rate limiting, concurrency, or background jobs.
+5. **Failure modes & observability (5 min):** What breaks when a third-party API times out? Retries, circuit breakers, DLQ, metrics, structured logs.
+6. **Trade-offs & evolution (3 min):** What is simple enough for v1 vs. what you'd change at 10x scale.
+
+**中文要点：** 系统设计切忌上来就画复杂架构图。标准节奏是：收敛需求与规模约束 → 定义核心 API 与数据模型 → 画出最小可行主链路 → 深入 2–3 个核心瓶颈（缓存/并发/流式/异步队列）→ 讨论故障降级与可观测性 → 说明 v1 简单方案与 10 倍量级演进取舍。
+
+---
+
+## 2. Example Deep Dive: Designing a Multi-Model AI Chat & Streaming Backend
+
+**Question:** How would you architect an AI assistant feature that supports multiple model providers (OpenAI, Claude, local models), streams tokens to the browser, saves history reliably, and enforces usage quotas?
+
+**Senior Answer:**
+
+- **Transport:** Use **Server-Sent Events (SSE)** over HTTP for unidirectional token streaming (simpler than WebSockets, works cleanly with HTTP/2, proxies, and load balancers).
+- **Provider abstraction:** Define a normalized internal streaming interface so the frontend never couples to provider-specific chunk formats.
+- **Persistence & reliability:** Persist the user message before opening the upstream stream, buffer streamed tokens on the server, and write the final assistant message + token usage on stream completion (or partial content with `status = 'interrupted'` if the user cancels).
+- **Quota & abuse protection:** Enforce per-workspace rate limits at the edge/API gateway (token bucket / sliding window), reserve or check credit balance before starting the stream, and reconcile actual token usage asynchronously.
+
+**中文要点：** AI 流式对话优先用 SSE（单向流、天然适配 HTTP/2 与代理）；服务端抽象统一 Provider 接口隔离不同模型差异；用户消息先落库再开流，流结束或中断时持久化完整/截断状态与真实 token 消耗；结合边缘限流与配额预检防止刷爆账单。
+
+```ts
+// Normalized SSE stream response in Next.js Route Handler / Node HTTP
+export async function streamAssistantResponse(
+  prompt: string,
+  signal: AbortSignal,
+  streamFromProvider: (prompt: string, signal: AbortSignal) => AsyncIterable<string>,
+  onComplete: (fullText: string) => Promise<void>,
+): Promise<Response> {
+  const encoder = new TextEncoder();
+
+  const stream = new ReadableStream({
+    async start(controller) {
+      let fullText = '';
+      try {
+        for await (const chunk of streamFromProvider(prompt, signal)) {
+          fullText += chunk;
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ delta: chunk })}\n\n`));
+        }
+        await onComplete(fullText);
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ done: true })}\n\n`));
+        controller.close();
+      } catch (err) {
+        if (!signal.aborted) {
+          controller.enqueue(
+            encoder.encode(`event: error\ndata: ${JSON.stringify({ message: 'Stream interrupted' })}\n\n`),
+          );
+        }
+        controller.close();
+      }
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+    },
+  });
+}
+```
+
+---
+
+## 3. High-Signal Trade-off Phrases for Interviews
+
+- **Sync vs. Async:** “If the user needs immediate confirmation, keep the critical write synchronous and offload notifications, billing exports, or embeddings to an async queue.”
+- **Cache Invalidation:** “We can tolerate 30 seconds of staleness on analytics cards, so a short TTL cache is much simpler and safer than complex distributed cache invalidation.”
+- **Monolith vs. Microservices:** “I start with a well-structured modular monolith to keep deployments and transactions simple, and extract a separate worker or service only when scaling profile, blast radius, or team ownership justifies the operational cost.”

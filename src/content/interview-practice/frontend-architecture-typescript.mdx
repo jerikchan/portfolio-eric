@@ -1,0 +1,101 @@
+## 1. How do you structure a growing TypeScript/React codebase so multiple engineers can ship safely?
+
+**Question:** As a frontend SaaS codebase grows across features and engineers, how do you keep module boundaries clean and prevent spaghetti coupling?
+
+**Senior Answer:**
+
+I organize by **feature / domain modules** rather than giant technical folders (`components/`, `hooks/`, `utils/`), keeping shared UI primitives and infrastructure utilities in a small, explicit shared layer.
+
+Each feature exposes a clear public surface (`index.ts` or well-defined entry components) so internal state and subcomponents don't leak across domains. On top of that, I rely on strict TypeScript settings, lint rules to block forbidden cross-feature imports, and automated CI checks so conventions are enforced by tooling instead of code review memory alone.
+
+**中文要点：** 随业务膨胀，按业务域/功能模块（Feature-based）划分目录，底层抽离轻量的共享 UI 原语和基础工具；明确模块对外暴露边界，配合 TypeScript 严格模式与 ESLint 依赖约束，把架构规范交给工具自动守门。
+
+---
+
+## 2. TypeScript types disappear at runtime — how do you protect API and form boundaries?
+
+**Question:** TypeScript gives compile-time safety, but external API responses and user inputs can still break at runtime. How do you handle that?
+
+**Senior Answer:**
+
+I treat every external boundary — HTTP responses, webhook payloads, URL search params, environment variables, and form inputs — as `unknown` until validated.
+
+Instead of unsafe `as MyType` assertions, I parse data at the boundary with a runtime schema validator (such as Zod) or explicit type guards, and infer the TypeScript type directly from the schema. That keeps runtime validation and static types in a single source of truth, so bad payloads fail fast with actionable error telemetry instead of causing cryptic `Cannot read properties of undefined` crashes deep inside the UI.
+
+**中文要点：** 任何外部输入（API 响应、表单、URL 参数、环境变量）都应视为 `unknown`，在入口边界通过 schema 校验（如 Zod）或显式类型守卫解析后再进入业务层，避免 `as` 强转导致运行时深层崩溃。
+
+```ts
+export interface BillingSummary {
+  accountId: string;
+  plan: 'free' | 'pro' | 'enterprise';
+  activeSeats: number;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+export function parseBillingSummary(raw: unknown): BillingSummary {
+  if (!isRecord(raw)) {
+    throw new Error('Invalid billing payload: expected object');
+  }
+
+  const { accountId, plan, activeSeats } = raw;
+  const validPlans = ['free', 'pro', 'enterprise'] as const;
+
+  if (
+    typeof accountId !== 'string' ||
+    typeof activeSeats !== 'number' ||
+    !validPlans.includes(plan as BillingSummary['plan'])
+  ) {
+    throw new Error('Invalid billing payload: schema mismatch');
+  }
+
+  return {
+    accountId,
+    plan: plan as BillingSummary['plan'],
+    activeSeats,
+  };
+}
+```
+
+---
+
+## 3. How do you handle errors, timeouts, and race conditions in client data fetching?
+
+**Question:** What happens if a user switches tabs or changes search filters quickly and an older, slower request resolves after a newer one?
+
+**Senior Answer:**
+
+Out-of-order responses are a classic frontend bug. For raw `fetch` inside effects, I always pass an `AbortController` signal and abort the in-flight request in the cleanup function so stale responses can never overwrite newer state.
+
+In production apps, I prefer a dedicated server-state manager (like TanStack Query) which handles request deduplication, cancellation, stale-while-revalidate caching, retries with backoff, and error states consistently.
+
+**中文要点：** 快速切换筛选条件容易出现旧请求后返回覆盖新数据的竞态问题。原生 `fetch` 必须配合 `AbortController` 在 cleanup 中取消过期请求；在生产项目中通常使用 TanStack Query 统一管理去重、取消、缓存与错误重试。
+
+```ts
+export async function fetchWithTimeout(
+  url: string,
+  options: RequestInit = {},
+  timeoutMs = 8000,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  // Respect an upstream abort signal if the caller provided one
+  const upstreamSignal = options.signal;
+  const onUpstreamAbort = () => controller.abort();
+  upstreamSignal?.addEventListener('abort', onUpstreamAbort, { once: true });
+
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status} while fetching ${url}`);
+    }
+    return response;
+  } finally {
+    clearTimeout(timer);
+    upstreamSignal?.removeEventListener('abort', onUpstreamAbort);
+  }
+}
+```

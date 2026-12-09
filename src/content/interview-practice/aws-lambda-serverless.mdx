@@ -1,0 +1,70 @@
+## 1. How does AWS Lambda work under the hood, and how do you mitigate cold starts?
+
+**Question:** Your team runs APIs and background jobs on AWS Lambda, and users occasionally see 1–2 second latency spikes. What causes cold starts and how do you optimize them?
+
+**Senior Answer:**
+
+A cold start happens when AWS Lambda provisions a new execution environment: downloading the deployment package, initializing the runtime (Node.js/Python), and running module-level init code outside the handler. Subsequent invocations reuse the warm environment.
+
+To minimize cold starts and tail latency:
+1. **Shrink the bundle size**: Bundle with esbuild/tsup, tree-shake unused dependencies, and import modular AWS SDK v3 clients (`@aws-sdk/client-sqs`) instead of monolithic packages.
+2. **Initialize clients outside the handler**: Create DB/HTTP/SDK clients at module scope so connections are reused across warm invocations.
+3. **Right-size memory (and use ARM64/Graviton2)**: In Lambda, CPU scales proportionally with memory, so increasing memory often lowers duration and total cost.
+4. **Provisioned Concurrency** (only for latency-critical user-facing routes where predictable p99 matters more than pure scale-to-zero savings).
+
+**中文要点：** 冷启动发生在 Lambda 新拉起执行环境（下载代码包 + 初始化运行时 + 执行 handler 外部初始化代码）。优化手段包括：esbuild 打包瘦身与按需引入 AWS SDK v3、将 SDK/数据库连接复用在 handler 外部、合理调高内存（同时提升 CPU）与切换到 ARM64 架构；对 p99 延迟极敏感的核心接口再考虑 Provisioned Concurrency。
+
+---
+
+## 2. How do you handle RDS / PostgreSQL connections and SQS batch failures in Lambda?
+
+**Question:** What happens when 500 concurrent Lambda instances connect directly to PostgreSQL, and how do you safely process SQS queues?
+
+**Senior Answer:**
+
+- **Database connections:** Traditional PostgreSQL cannot cheaply hold thousands of direct idle TCP connections from ephemeral Lambda containers. I put **RDS Proxy** (or PgBouncer / serverless HTTP driver like Neon) in front of PostgreSQL to pool and multiplex connections, and cap Lambda **reserved concurrency** so a traffic spike cannot exhaust the database.
+- **SQS partial batch failures:** By default, if one message in a batch of 10 throws an error, SQS retries the entire batch—which can re-run already succeeded messages. I enable `ReportBatchItemFailures`, process each record idempotently, return only the failed `itemIdentifier`s, and configure a **Dead-Letter Queue (DLQ)** with a `maxReceiveCount` (e.g., 3–5) plus CloudWatch alarms.
+
+**中文要点：** 高并发 Lambda 直连 RDS 容易打满数据库连接数，应通过 RDS Proxy / PgBouncer 池化连接，并设置 Lambda Reserved Concurrency 保护数据库。消费 SQS 时务必开启 `ReportBatchItemFailures` 只重投失败的单条消息，配合业务幂等与死信队列（DLQ）告警。
+
+```ts
+import type { SQSBatchResponse, SQSEvent } from 'aws-lambda';
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+
+// Initialized once per warm execution environment
+const dynamo = new DynamoDBClient({ region: process.env.AWS_REGION });
+
+async function processOrderEvent(orderId: string): Promise<void> {
+  if (!orderId) throw new Error('Missing orderId');
+  // Idempotent write / downstream update using reused SDK client
+  void dynamo;
+}
+
+export async function handler(event: SQSEvent): Promise<SQSBatchResponse> {
+  const batchItemFailures: SQSBatchResponse['batchItemFailures'] = [];
+
+  await Promise.all(
+    event.Records.map(async (record) => {
+      try {
+        const body = JSON.parse(record.body) as { orderId?: string };
+        await processOrderEvent(body.orderId ?? '');
+      } catch (err) {
+        console.error('SQS record failed', { messageId: record.messageId, err });
+        // Only this message will be retried (and eventually sent to the DLQ)
+        batchItemFailures.push({ itemIdentifier: record.messageId });
+      }
+    }),
+  );
+
+  return { batchItemFailures };
+}
+```
+
+---
+
+## 3. AWS Security & Architecture Best Practices to Mention
+
+- **IAM Least Privilege:** Grant each Lambda only the exact actions and resource ARNs it needs (e.g., `sqs:SendMessage` on a single queue ARN, never `*`).
+- **Secrets Management:** Store credentials in AWS Secrets Manager or SSM Parameter Store (`SecureString`), cached in memory with TTL—never hardcoded in env files committed to Git.
+- **S3 Direct Uploads:** For large user files, generate short-lived **S3 Presigned URLs** in Lambda instead of proxying binary uploads through API Gateway (avoids 10MB payload limits and double bandwidth cost).
+- **When NOT to use Lambda:** Long-running stateful workloads (> 15 min timeout), persistent WebSocket servers with heavy in-memory state, or steady high-throughput compute where ECS Fargate / containers are cheaper and simpler.

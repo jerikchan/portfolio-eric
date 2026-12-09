@@ -1,0 +1,76 @@
+## 1. How do Cloudflare Workers differ from AWS Lambda, and when should you run logic at the Edge?
+
+**Question:** When would you choose Cloudflare Workers at the edge vs. regional containers or AWS Lambda?
+
+**Senior Answer:**
+
+Cloudflare Workers run on **V8 Isolates** distributed across hundreds of global PoPs rather than spinning up full OS containers or microVMs. That gives near-zero cold starts (single-digit milliseconds) and brings compute close to the user.
+
+However, edge compute is **not** a silver bullet:
+- **Great for the Edge:** Auth/JWT verification, A/B routing, geolocation redirects, request normalization, rate limiting, API gateway proxying, and caching/transforming responses near users.
+- **Keep Regional (near the DB):** Queries requiring multiple sequential round-trips to a single primary PostgreSQL database. Moving compute 10ms closer to the user while adding 150ms × 5 database round-trips makes latency **worse**, not better.
+
+**中文要点：** Cloudflare Workers 基于 V8 Isolate，冷启动几乎为零且贴近用户，非常适合做鉴权、路由改写、边缘限流、响应缓存与轻量代理；但如果接口需要频繁串行查单个中心化数据库，把计算放到离库很远的边缘反而会放大跨洋 RTT 延迟，这类重数据库事务仍应靠近数据源部署。
+
+---
+
+## 2. How do you design HTTP & CDN caching without serving stale or leaked private data?
+
+**Question:** Explain how you configure `Cache-Control` headers for static assets, public dynamic pages, and authenticated user responses behind Cloudflare.
+
+**Senior Answer:**
+
+1. **Immutable hashed assets (`/_next/static/*`):** `Cache-Control: public, max-age=31536000, immutable` — cached aggressively at browser and CDN forever because filenames change on content hash.
+2. **Public read-heavy APIs / marketing pages:** `Cache-Control: public, s-maxage=60, stale-while-revalidate=300` — edge serves cached content for 60s and refreshes asynchronously in the background for up to 5 minutes, keeping origin load flat during traffic spikes.
+3. **Authenticated / user-specific responses:** `Cache-Control: private, no-store` — explicitly forbids shared CDN proxies from caching personal data and prevents cross-user cache leakage.
+4. **Vary & cache keys:** Always audit `Vary` headers and custom cache keys so localized or compressed responses never collide.
+
+**中文要点：** 静态带 Hash 资源配 `immutable` 长缓存；公开高频读接口用 `s-maxage + stale-while-revalidate` 抗流量洪峰；带用户态的私有数据严格使用 `private, no-store` 严防 CDN 串号泄密。
+
+```ts
+interface Env {
+  ORIGIN_URL: string;
+  RATE_LIMIT_KV: KVNamespace;
+}
+
+export default {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(request.url);
+
+    // 1. Lightweight edge caching for public GET catalog endpoints
+    if (request.method === 'GET' && url.pathname.startsWith('/api/public/')) {
+      const cache = caches.default;
+      const cacheKey = new Request(url.toString(), request);
+      const cached = await cache.match(cacheKey);
+      if (cached) {
+        return cached;
+      }
+
+      const originResponse = await fetch(`${env.ORIGIN_URL}${url.pathname}${url.search}`);
+      const response = new Response(originResponse.body, originResponse);
+
+      if (originResponse.ok) {
+        response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+        // Non-blocking background cache write
+        ctx.waitUntil(cache.put(cacheKey, response.clone()));
+      }
+      return response;
+    }
+
+    // 2. Never cache authenticated or mutating requests at the shared edge
+    const upstream = await fetch(`${env.ORIGIN_URL}${url.pathname}${url.search}`, request);
+    const passthrough = new Response(upstream.body, upstream);
+    passthrough.headers.set('Cache-Control', 'private, no-store');
+    return passthrough;
+  },
+};
+```
+
+---
+
+## 3. Cloudflare Ecosystem Quick Map (Interview Cheat Sheet)
+
+- **Cloudflare DNS & Proxy (Orange Cloud):** Anycast DDoS mitigation, TLS termination, HTTP/3 (QUIC), WAF rules, and hiding origin IPs.
+- **R2:** S3-compatible object storage with **zero egress fees** — huge cost win for media/downloads compared to S3 bandwidth charges.
+- **KV:** Globally replicated, eventually consistent key-value store optimized for high-read / low-write config, feature flags, and session metadata.
+- **D1 / Durable Objects:** Edge SQLite (D1) and single-threaded strongly consistent coordination actors (Durable Objects) for collaborative rooms, WebSockets, and strict rate limiters.

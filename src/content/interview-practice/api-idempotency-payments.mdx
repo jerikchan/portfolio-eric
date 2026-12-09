@@ -1,0 +1,101 @@
+## 1. Technical Follow-up: Is disabling a button enough to prevent duplicate payments?
+
+**Question:** You mentioned disabling a submit button during a request. Is that enough to guarantee a payment is processed only once?
+
+**Answer:**
+
+No. Disabling the button improves the user experience, but it is not enough to guarantee that a payment is processed only once.
+
+The client might retry a request because of a network timeout, the user might open multiple tabs, or the same request might reach the server more than once through a proxy or mobile reconnect.
+
+For a payment operation, I would use an **idempotency key**. The client generates a unique key for a single payment attempt and sends it with the request (for example in an `Idempotency-Key` header). The backend persists that key with a unique constraint and ensures repeated requests with the same key return the original outcome instead of creating multiple transactions.
+
+I would also make sure the payment state is handled consistently and that the client can safely query the result if the HTTP response is lost.
+
+So, the frontend loading state is one layer of protection, while backend idempotency is essential for financial correctness.
+
+**中文要点：** 仅在前端禁用按钮远远不够，网络超时重试、多标签页并发、弱网重连都会导致同一笔支付请求多次到达服务端。必须由客户端为每次支付意图生成唯一的 `Idempotency-Key`，后端借助数据库唯一约束/原子锁记录并复用首次处理结果，同时支持安全查询最终状态，保证金融级正确性。
+
+---
+
+## 2. Production Pattern: Backend Idempotency Key Implementation
+
+Key senior details to mention when explaining this code:
+- **Unique constraint on `(user_id, idempotency_key)`** — enforces correctness at the database level even under concurrent requests.
+- **Request payload hash check** — rejects accidental reuse of the same key with different payment amounts (`409 Conflict`).
+- **In-progress state handling** — if a second request arrives while the first is still running, return `409` or `202` rather than executing twice.
+- **TTL / cleanup** — expire idempotency records after an agreed window (e.g., 24–72 hours).
+
+```ts
+import crypto from 'node:crypto';
+
+interface PaymentRequest {
+  userId: string;
+  orderId: string;
+  amountCents: number;
+  currency: 'USD' | 'AUD' | 'CNY';
+}
+
+interface IdempotencyRecord {
+  status: 'processing' | 'completed' | 'failed';
+  requestHash: string;
+  responseCode: number | null;
+  responseBody: unknown;
+}
+
+function hashPayload(payload: PaymentRequest): string {
+  return crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex');
+}
+
+export async function handleCreatePayment(
+  idempotencyKey: string,
+  payload: PaymentRequest,
+  db: {
+    tryInsertKey: (userId: string, key: string, hash: string) => Promise<boolean>;
+    getKey: (userId: string, key: string) => Promise<IdempotencyRecord | null>;
+    markCompleted: (userId: string, key: string, code: number, body: unknown) => Promise<void>;
+    markFailed: (userId: string, key: string) => Promise<void>;
+  },
+  chargeGateway: (payload: PaymentRequest, key: string) => Promise<{ paymentId: string }>,
+) {
+  const requestHash = hashPayload(payload);
+  const acquired = await db.tryInsertKey(payload.userId, idempotencyKey, requestHash);
+
+  if (!acquired) {
+    const existing = await db.getKey(payload.userId, idempotencyKey);
+    if (!existing) throw new Error('Concurrent idempotency state missing');
+
+    if (existing.requestHash !== requestHash) {
+      return { status: 409, body: { error: 'Idempotency key reused with different parameters' } };
+    }
+    if (existing.status === 'processing') {
+      return { status: 409, body: { error: 'Payment is already being processed' } };
+    }
+    return { status: existing.responseCode ?? 200, body: existing.responseBody };
+  }
+
+  try {
+    // Also forward the idempotency key to Stripe / upstream payment gateway
+    const result = await chargeGateway(payload, idempotencyKey);
+    await db.markCompleted(payload.userId, idempotencyKey, 200, result);
+    return { status: 200, body: result };
+  } catch (err) {
+    await db.markFailed(payload.userId, idempotencyKey);
+    throw err;
+  }
+}
+```
+
+---
+
+## 3. Retry Strategy & Error Classification
+
+**Question:** Which errors should a client or service retry, and how do you avoid retry storms?
+
+**Senior Answer:**
+
+I only retry **transient failures** (`429 Too Many Requests`, `502/503/504`, network timeouts) on **idempotent operations** (or mutations guarded by an idempotency key). I never retry deterministic `4xx` validation or auth errors (`400`, `401`, `403`, `422`).
+
+To prevent retry storms when a downstream service is degraded, I use **exponential backoff with jitter**, cap max attempts, and respect `Retry-After` headers when provided.
+
+**中文要点：** 仅对幂等请求或带幂等键的写操作重试瞬时故障（`429`、`5xx`、超时），绝不重试确定性 `4xx` 错误；重试必须采用「指数退避 + 随机抖动（Jitter）」并限制最大次数，防止雪崩。

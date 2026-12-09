@@ -1,0 +1,151 @@
+## 1. How does React decide when to re-render, and how do you diagnose performance bottlenecks?
+
+**Question:** A complex dashboard view feels sluggish when users type into a filter input. How do you investigate and fix unnecessary React re-renders?
+
+**Senior Answer:**
+
+When a component's state changes, React re-renders that component and recursively re-renders its subtree by default, even if props did not change.
+
+Before adding `React.memo` or `useMemo` everywhere, I first profile with React DevTools Profiler to identify which component actually takes time during commit or render.
+
+In practice, the cleanest fixes are structural:
+1. **Colocate state** so rapidly changing input state lives close to the input rather than at the page root.
+2. **Compose with `children`** so expensive sibling subtrees stay referentially stable when a wrapper updates.
+3. **Use `useTransition` or `useDeferredValue`** to keep typing responsive while deferring heavy list filtering.
+4. Apply `memo` / `useCallback` selectively only when profiling confirms an expensive child is re-rendering unnecessarily.
+
+**中文要点：** 先用 React DevTools Profiler 定位真正耗时的渲染，而不是盲目套 `memo`/`useMemo`。优先通过状态下沉（colocation）、`children` 组合隔离重渲染子树，以及 `useTransition` / `useDeferredValue` 保证输入流畅，再针对高成本子组件精准优化。
+
+```tsx
+'use client';
+
+import { useDeferredValue, useMemo, useState } from 'react';
+
+interface Item {
+  id: string;
+  name: string;
+  category: string;
+}
+
+export function SearchableCatalog({ items }: { items: Item[] }) {
+  const [query, setQuery] = useState('');
+  // Keep typing responsive while deferring expensive filtering work
+  const deferredQuery = useDeferredValue(query);
+  const isStale = query !== deferredQuery;
+
+  const filtered = useMemo(() => {
+    const normalized = deferredQuery.trim().toLowerCase();
+    if (!normalized) return items;
+    return items.filter(
+      (item) =>
+        item.name.toLowerCase().includes(normalized) ||
+        item.category.toLowerCase().includes(normalized),
+    );
+  }, [items, deferredQuery]);
+
+  return (
+    <section>
+      <input
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Filter items..."
+      />
+      <ul className={isStale ? 'opacity-70 transition-opacity' : undefined}>
+        {filtered.map((item) => (
+          <li key={item.id}>{item.name}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+```
+
+---
+
+## 2. How do you design Server vs. Client Component boundaries in Next.js App Router?
+
+**Question:** How do you decide what stays a Server Component and what becomes a `'use client'` boundary?
+
+**Senior Answer:**
+
+I keep components as **Server Components by default** for data fetching, static content, Markdown/MDX rendering, and anything touching secrets or heavy server-only libraries.
+
+I push `'use client'` boundaries **as far down the tree as possible** — only around interactive leaves such as forms, drawers, filters, or browser-API hooks. When a Client Component needs to wrap server-rendered content (like a modal, tab shell, or layout), I pass the server subtree via `children` rather than importing it inside the client module.
+
+**中文要点：** 默认优先 Server Component（数据获取、敏感逻辑、零客户端 JS 体积），把 `'use client'` 下沉到最小交互叶子节点；若客户端外壳需要包裹服务端内容，通过 `children` 插槽传递，避免把整个子树拉进客户端 bundle。
+
+```tsx
+// app/dashboard/page.tsx (Server Component)
+import { FilterShell } from '@/components/filter-shell';
+import { RevenueReport } from '@/components/revenue-report';
+
+export default async function DashboardPage() {
+  const metrics = await fetchQuarterlyMetrics();
+
+  return (
+    <FilterShell>
+      {/* Stays server-rendered; its dependencies are never shipped to the client */}
+      <RevenueReport metrics={metrics} />
+    </FilterShell>
+  );
+}
+```
+
+---
+
+## 3. Why is a button loading state important, and how should it be managed in React?
+
+**Question:** Why is it important to show a loading state when you click a button?
+
+**Answer:**
+
+A loading state is important for both user experience and system reliability.
+
+First, it provides immediate feedback to users, letting them know that their action has been received and the system is processing the request.
+
+Second, it helps prevent duplicate submissions. For example, if a user clicks a payment button multiple times, the application might send multiple requests and potentially cause duplicate transactions.
+
+From an engineering perspective, we should manage the loading state properly by disabling the button while the request is in progress and handling different outcomes, such as success, failure, and timeout. We also need to make sure the loading state is cleared correctly in `finally`, even if the request fails.
+
+So, a good loading state is not just a UI detail. It's part of the overall interaction design and request lifecycle management.
+
+**中文要点：** Loading 状态既提供即时反馈、降低用户不确定性，也能在前端层防止连点重复提交。工程上要在请求期间禁用按钮、处理成功/失败/超时，并在 `finally` 中保证状态复位。同时要明确：前端禁用只是第一道防线，支付等关键写入仍需后端幂等键保障（详见 API 与支付幂等专题）。
+
+```tsx
+'use client';
+
+import { useRef, useState } from 'react';
+
+export function SubmitPaymentButton({ onSubmit }: { onSubmit: (key: string) => Promise<void> }) {
+  const [status, setStatus] = useState<'idle' | 'pending' | 'error'>('idle');
+  const [error, setError] = useState<string | null>(null);
+  // Stable key per user intent; regenerated only after a completed attempt
+  const idempotencyKeyRef = useRef<string>(crypto.randomUUID());
+
+  async function handleClick() {
+    if (status === 'pending') return;
+    setStatus('pending');
+    setError(null);
+
+    try {
+      await onSubmit(idempotencyKeyRef.current);
+      idempotencyKeyRef.current = crypto.randomUUID();
+      setStatus('idle');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Request failed. Please retry.');
+      setStatus('error');
+    }
+  }
+
+  return (
+    <div>
+      <button type="button" disabled={status === 'pending'} onClick={handleClick}>
+        {status === 'pending' ? 'Processing...' : 'Confirm Payment'}
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}
+```
+
+**Vocabulary:** immediate feedback（即时反馈）；duplicate submissions（重复提交）；request lifecycle（请求生命周期）；colocate state（状态下沉）；referential stability（引用稳定性）。
