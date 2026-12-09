@@ -54,7 +54,6 @@ export const contentByLocale = {
       summaryLabel: 'CONSULTANT SUMMARY', summary: profileCopy.en.summary,
       referencesLabel: 'RECOMMENDATION LETTER INFORMATION', references: 'References are not listed here. Please confirm with the recruitment consultant whether reference details are required; if needed, provide a former manager or colleague’s details with their permission.',
     },
-    signerlabs: { title: 'Signerlabs project portfolio', intro: 'Products I contributed to during my time at Signerlabs. The project outlines and technology stacks are shared with the homepage catalogue.', utilitymax: 'I owned backend development for UtilityMax, building its financial analysis API and integrating its database and AWS services.' },
   },
   'zh-CN': {
     nav: { home: '首页', skills: '技术栈', projects: '项目', about: '关于', contact: '联系', resume: '简历' },
@@ -94,7 +93,6 @@ export const contentByLocale = {
       summaryLabel: '个人简介', summary: profileCopy['zh-CN'].summary,
       referencesLabel: '推荐人信息', references: '此处暂不列出推荐人信息。请先向招聘顾问确认当前阶段是否需要；如需提供，可征得前主管或同事同意后填写。',
     },
-    signerlabs: { title: 'Signerlabs 项目一览', intro: '我在 Signerlabs 期间参与的产品。项目大纲与技术栈复用首页项目清单。', utilitymax: '我负责 UtilityMax 后端开发，构建财务分析 API，并接入数据库和 AWS 服务。' },
   },
 } as const;
 

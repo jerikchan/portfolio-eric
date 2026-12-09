@@ -24,7 +24,7 @@ The static export is written to `out/`. To deploy from GitHub Actions, add repos
 - `src/resources/resume-projects.ts` is the bilingual source of truth for the 21 resume-listed projects.
 - `src/content/projects/` contains small MDX route entries that reuse the shared project data and render the project outline.
 - `src/resources/resume.ts` and `src/resources/content.ts` hold the bilingual resume, profile, and page copy.
-- Routes include the home page, project catalogue and project outlines, resume, consultant profile, and Signerlabs project portfolio.
+- Routes include the home page, project catalogue and project outlines, resume, and consultant profile.
 
 The homepage features Klee, Brushmo, and UtilityMax in the order used by the GitHub profile's selected projects that also appear on the resume. Other projects outside the resume are omitted.
 
