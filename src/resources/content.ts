@@ -1,4 +1,3 @@
-import { baseURL } from '@/resources/config';
 import { profileCopy } from '@/resources/profile-copy';
 
 export const siteName = 'Eric Chan — Frontend & Full-Stack Engineer';
@@ -99,7 +98,7 @@ export const contentByLocale = {
 export const home = {
   fullTitle: 'Eric Chan — Frontend & Full-Stack Engineer',
   description: person.description,
-  path: baseURL,
+  path: '/',
 };
 
 export const projects = {
