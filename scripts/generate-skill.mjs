@@ -14,7 +14,6 @@ const projectRoot = path.resolve(scriptDirectory, '..');
 const skillDirectory = path.join(projectRoot, 'public/skills/eric-portfolio');
 const archiveDirectory = path.join(projectRoot, 'public/downloads');
 const archivePath = path.join(archiveDirectory, 'eric-portfolio-skill.zip');
-const siteURL = baseURL.replace(/\/$/, '');
 
 const locales = ['en', 'zh-CN'];
 const localeLabels = {
@@ -96,7 +95,7 @@ function localizedPath(locale, pathname) {
 }
 
 function portfolioURL(locale, pathname) {
-  return `${siteURL}${localizedPath(locale, pathname)}`;
+  return `${baseURL}${localizedPath(locale, pathname)}`;
 }
 
 function projectFileName(slug) {
