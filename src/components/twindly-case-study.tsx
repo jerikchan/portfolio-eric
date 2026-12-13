@@ -20,13 +20,13 @@ const copyByLocale: Record<Locale, Copy> = {
     period: '项目时间',
     descriptionLabel: '项目描述',
     responsibilitiesLabel: '主要职责与成果',
-    description: '一款 AI 交友社交应用，围绕个人资料、用户匹配和配对后的互动体验展开。',
+    description: '一款以 AI × 心理学为支撑的社交约会 iPhone 应用，主打契合度优先（compatibility-first）而非无休止刷卡，帮助用户找到真正合拍的人，并直接进入经过验证的真实线下见面（交友或恋爱）。',
     responsibilities: [
-      '参与服务端开发，支持用户资料完善、刷卡匹配等核心社交流程。',
-      '参与 AI 对话与推荐能力建设，将大语言模型融入匹配后的交流和用户推荐场景。',
+      '参与服务端开发，支持用户资料 onboarding 与核心匹配流程。',
+      '参与 AI 对话与契合度推荐评分能力建设，编排 Prompt 与大语言模型回复，支撑配对后的互动与用户推荐。',
     ],
     overview: '项目概述',
-    overviewText: '产品结合资料 onboarding、滑动匹配、AI 对话与推荐评分，帮助用户发现合适的社交对象并开启交流。',
+    overviewText: 'Twindly 以 AI × 心理学为基础，基于用户资料与行为信号生成 AI 契合度评分与深度匹配洞察报告，让用户不必无休止刷卡，就能找到真正合拍的人，并直接进入经过验证的真实线下见面（交友或恋爱）。',
   },
   en: {
     experience: 'PROJECT EXPERIENCE',
@@ -34,13 +34,13 @@ const copyByLocale: Record<Locale, Copy> = {
     period: 'Period',
     descriptionLabel: 'Description',
     responsibilitiesLabel: 'Responsibilities and outcomes',
-    description: 'An AI-assisted dating and social app centered on user profiles, matching, and post-match interaction.',
+    description: 'An iPhone dating app built on AI and psychology. It puts compatibility ahead of endless swiping, helping users find people who truly fit and go straight to verified in-person meetups, for friendship or romance.',
     responsibilities: [
-      'Contributed to backend workflows for profile onboarding and swipe-based matching.',
-      'Contributed to AI conversation and recommendation capabilities, bringing language-model responses into post-match interactions and discovery.',
+      'Contributed to backend workflows for profile onboarding and the core matching flow.',
+      'Contributed to AI conversation and compatibility scoring capabilities, orchestrating prompts and language-model responses for post-match interaction and recommendations.',
     ],
     overview: 'Project overview',
-    overviewText: 'The product combines profile onboarding, swipe-based matching, AI-assisted conversations, and recommendation scoring to help users discover people and start a conversation.',
+    overviewText: 'Twindly is grounded in AI and psychology. It generates an AI compatibility score and an in-depth match insight report from profile and behavioral signals, so users can find people who truly fit without swiping endlessly, then move straight to verified in-person meetups, for friendship or romance.',
   },
 };
 

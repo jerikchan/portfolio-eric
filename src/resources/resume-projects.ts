@@ -119,9 +119,9 @@ const en: ResumeProject[] = [
   },
   {
     slug: 'twindly', title: 'Twindly', company: 'Signerlabs', category: 'AI · SOCIAL · BACKEND', period: '2024.08–2025.08',
-    summary: 'A dating-oriented social application with an AI-assisted conversation and matching backend.',
-    architecture: 'The Python/FastAPI backend coordinates prompt and LLM responses, profile onboarding, swipe-based matching, and AI recommendation scoring, with Firebase services.',
-    stack: ['Python', 'FastAPI', 'Firebase'],
+    summary: 'An iPhone dating app built on AI and psychology. It puts compatibility ahead of endless swiping, generating an AI compatibility score and an in-depth match insight report from profile and behavioral signals, so users can find people who truly fit and go straight to verified in-person meetups, for friendship or romance.',
+    architecture: 'The Python/FastAPI backend, with Firebase services, handles profile onboarding, the core matching flow, prompt and LLM response orchestration, AI compatibility recommendation scoring, and post-match interaction.',
+    stack: ['Python', 'FastAPI', 'Firebase'], url: 'https://apps.apple.com/us/app/twindly/id6698895053',
   },
   {
     slug: 'sumrey', title: 'Sumrey', company: 'Signerlabs', category: 'LEARNING · PRODUCT WEBSITE', period: '2024.08–2025.08',
@@ -282,9 +282,9 @@ const zh: ResumeProject[] = [
   },
   {
     slug: 'twindly', title: 'Twindly', company: 'Signerlabs', category: 'AI · 社交 · 后端', period: '2024.08–2025.08',
-    summary: '一款 AI 交友社交应用，服务端支持 AI 对话和匹配流程。',
-    architecture: 'Python/FastAPI 服务编排 Prompt 与 LLM 回复，并实现资料 onboarding、刷卡匹配和 AI 推荐评分，配合 Firebase 服务。',
-    stack: ['Python', 'FastAPI', 'Firebase'],
+    summary: '一款以 AI × 心理学为支撑的社交约会 iPhone 应用，主打契合度优先（compatibility-first）而非无休止刷卡，基于用户资料与行为信号生成 AI 契合度评分与深度匹配洞察报告，帮助用户找到真正合拍的人，并直接进入经过验证的真实线下见面（交友或恋爱）。',
+    architecture: 'Python/FastAPI 服务端配合 Firebase 服务，负责资料 onboarding、核心匹配流程、Prompt 与 LLM 回复编排、AI 契合度推荐评分及配对后互动。',
+    stack: ['Python', 'FastAPI', 'Firebase'], url: 'https://apps.apple.com/us/app/twindly/id6698895053',
   },
   {
     slug: 'sumrey', title: 'Sumrey', company: 'Signerlabs', category: '英语学习 · 产品官网', period: '2024.08–2025.08',
