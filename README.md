@@ -30,10 +30,7 @@ The homepage features Klee, Brushmo, and UtilityMax in the order used by the Git
 
 ## Karat interview practice
 
-Open `/consultant-profile#karat-practice` to filter the questions by project. Each project detail page opens its own question bank. Use the `/zh-CN` prefix for Chinese controls.
-
-- **Study Mode** shows both English answers. Open **Study notes** for the Chinese explanation, STAR breakdown where applicable, follow-up questions, technical vocabulary, and project sources.
-- **Practice Mode** starts with the question. Select **Show answer** to compare your response and **Copy study card** to save the question and its notes.
+Read the questions and answers below the case study on each project detail page. For example, open `/projects/faisco-visual-editor-engine#karat-practice`. Use the `/zh-CN` prefix to read the Chinese translations alongside the original English questions and answers.
 
 The answers are paced for rehearsal at approximately 95 words per minute. Edit the typed bank in `src/content/karat-practice/`. Use the listed sources to check personal contributions and outcomes. Keep unresolved details in **Needs Confirmation**. The production export includes the question bank.
 

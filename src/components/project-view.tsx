@@ -32,9 +32,9 @@ export default function ProjectView({ project, locale }: { project: ProjectData;
           {metadata.image && <div className="relative w-full mb-7 overflow-hidden rounded-xl border border-border"><Image src={metadata.image} alt={metadata.title} width={1200} height={675} priority /></div>}
           <div className="flex gap-5">{metadata.github && <a href={metadata.github} target="_blank" rel="noopener noreferrer" className="text-sm font-medium underline underline-offset-4">GitHub ↗</a>}{metadata.demo && <a href={metadata.demo} target="_blank" rel="noopener noreferrer" className="text-sm font-medium underline underline-offset-4">{locale === 'en' ? 'Product ↗' : '项目网站 ↗'}</a>}</div>
         </header>
-        <KaratPracticeSection locale={locale} slug={slug} className="mb-12" />
         <section className="prose max-w-none prose-stone prose-lg prose-headings:text-foreground prose-headings:font-semibold prose-a:text-foreground prose-a:underline prose-p:text-muted-foreground prose-li:text-muted-foreground prose-strong:text-foreground prose-code:bg-surface-raised prose-code:text-accent prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded-md prose-code:before:hidden prose-code:after:hidden">
           <MDXComponent />
+          <KaratPracticeSection locale={locale} slug={slug} />
         </section>
       </article>
     </main>

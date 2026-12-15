@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import KaratPracticeSection from '@/components/karat-practice-section';
 import { contentByLocale, person } from '@/resources/content';
 import { profileCopy } from '@/resources/profile-copy';
 import { resumeByLocale } from '@/resources/resume';
@@ -56,8 +55,6 @@ export default function ConsultantProfilePage({ locale }: { locale: Locale }) {
     </header>
 
     <div className="space-y-10">
-      <KaratPracticeSection locale={locale} />
-
       <section>
         <h2 className="mb-4 text-sm font-semibold tracking-widest">{labels.basics}</h2>
         <div className="grid gap-5 sm:grid-cols-2">

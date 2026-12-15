@@ -1,57 +1,44 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatKaratStudyCard } from './karat-practice.ts';
+import { faiscoJiama } from '../content/karat-practice/faisco-jiama.ts';
+import { funplus } from '../content/karat-practice/funplus.ts';
+import { signerlabs } from '../content/karat-practice/signerlabs.ts';
+import { visualEditor } from '../content/karat-practice/visual-editor.ts';
+import { yiruo } from '../content/karat-practice/yiruo.ts';
+import { resumeProjectsByLocale } from '../resources/resume-projects.ts';
+import { starSteps } from './karat-practice.ts';
 
-const question = {
-  id: 'fixture',
-  topics: ['outcomes'],
-  question: 'How would you measure a search experience?',
-  explanationZh: '说明如何验证搜索体验。',
-  quickAnswer: 'I would start with response time and query completion.',
-  fullAnswer: 'I would define the start and end events first, then check results across device types.',
-  talkingPoints: ['Define the start and end events.'],
-  followUps: ['How would you account for device performance?'],
-  vocabulary: [{ term: 'latency', meaningZh: '延迟' }],
-};
+const projects = [visualEditor, ...faiscoJiama, ...funplus, ...signerlabs, ...yiruo];
 
-test('a copied study card includes the spoken answers, bilingual notes, and follow-ups', () => {
-  assert.equal(formatKaratStudyCard(question), `How would you measure a search experience?
-
-Quick Answer (20–40 seconds)
-I would start with response time and query completion.
-
-Full Answer (60–90 seconds)
-I would define the start and end events first, then check results across device types.
-
-Chinese Explanation
-说明如何验证搜索体验。
-
-Key Talking Points
-- Define the start and end events.
-
-Follow-up Questions
-- How would you account for device performance?
-
-Technical Vocabulary
-- latency: 延迟`);
+test('each localized project has interview questions', () => {
+  const slugsWithQuestions = projects.filter(({ questions }) => questions.length).map(({ slug }) => slug).sort();
+  for (const localizedProjects of Object.values(resumeProjectsByLocale)) {
+    assert.deepEqual(slugsWithQuestions, localizedProjects.map(({ slug }) => slug).sort());
+  }
 });
 
-test('a copied card keeps confirmation notes and each STAR step with the answers', () => {
-  const card = formatKaratStudyCard({
-    ...question,
-    needsConfirmation: ['Baseline latency needs confirmation.'],
-    star: {
-      situation: 'People used different devices.',
-      task: 'Define a fair way to compare search latency.',
-      action: 'Group device types before comparing the timings.',
-      result: 'The outcome still needs confirmation.',
-    },
-  });
+test('Chinese translations cover the complete English practice content', () => {
+  const hasChinese = /\p{Script=Han}/u;
 
-  assert.ok(card.includes('Needs Confirmation\n- Baseline latency needs confirmation.\n\nQuick Answer'));
-  assert.ok(card.includes(`STAR Breakdown
-Situation: People used different devices.
-Task: Define a fair way to compare search latency.
-Action: Group device types before comparing the timings.
-Result: The outcome still needs confirmation.`));
+  for (const { slug, questions } of projects) {
+    for (const question of questions) {
+      const context = `${slug}/${question.id}`;
+
+      for (const field of ['question', 'quickAnswer', 'fullAnswer']) {
+        assert.match(question.zh[field], hasChinese, `${context}/${field}`);
+      }
+
+      assert.ok(question.explanationEn.trim(), context);
+      for (const field of ['talkingPoints', 'followUps']) {
+        assert.equal(question.zh[field].length, question[field].length, `${context}/${field}`);
+        assert.ok(question.zh[field].every((item) => item.trim()), `${context}/${field}`);
+      }
+      assert.equal(Boolean(question.zh.star), Boolean(question.star), context);
+      if (question.star) {
+        for (const step of starSteps) assert.match(question.zh.star[step], hasChinese, `${context}/${step}`);
+      }
+      assert.equal(question.needsConfirmationEn?.length, question.needsConfirmation?.length, context);
+      assert.ok(question.needsConfirmationEn?.every((item) => item.trim()) ?? true, context);
+    }
+  }
 });
