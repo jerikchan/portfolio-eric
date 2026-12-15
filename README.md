@@ -28,6 +28,15 @@ The static export is written to `out/`. Cloudflare Pages Git integration builds 
 
 The homepage features Klee, Brushmo, and UtilityMax in the order used by the GitHub profile's selected projects that also appear on the resume. Other projects outside the resume are omitted.
 
+## Karat interview practice
+
+Open `/consultant-profile#karat-practice` to filter the questions by project. Each project detail page opens its own question bank. Use the `/zh-CN` prefix for Chinese controls.
+
+- **Study Mode** shows both English answers. Open **Study notes** for the Chinese explanation, STAR breakdown where applicable, follow-up questions, technical vocabulary, and project sources.
+- **Practice Mode** starts with the question. Select **Show answer** to compare your response and **Copy study card** to save the question and its notes.
+
+The answers are paced for rehearsal at approximately 95 words per minute. Edit the typed bank in `src/content/karat-practice/`. Use the listed sources to check personal contributions and outcomes. Keep unresolved details in **Needs Confirmation**. The production export includes the question bank.
+
 ## AI Skill
 
 The `eric-portfolio` Skill is generated from the same profile, resume, and project sources used by the website. Run `pnpm generate:skill` to regenerate it locally. `pnpm dev` and `pnpm build` run this step automatically.
