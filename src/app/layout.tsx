@@ -55,7 +55,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const sectionItems: Sections = getSections('en').map(
-    ({ component, props, ...rest }) => rest,
+    ({ id, label, path }) => ({ id, label, path }),
   );
   return (
     <html
@@ -65,7 +65,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <ThemeProvider attribute={"class"}>
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
           <LandingPageProvider>
             <LocaleDocument />
             <Navigation sections={sectionItems} />

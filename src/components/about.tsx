@@ -9,11 +9,11 @@ export default function AboutSection({ id, locale = "en" }: { id: string; locale
   const resume = resumeByLocale[locale];
   return (
     <ScrollAnimation id={id} className="bg-background">
-      <div className="py-20">
+      <div className="py-12">
         <p className="text-sm font-mono text-muted-foreground mb-2 tracking-wide">
           03
         </p>
-        <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-8">
+        <h2 className="blackbox-section-title text-2xl sm:text-3xl font-bold text-foreground mb-8">
           {copy.title}
         </h2>
         <div className="max-w-xl space-y-5 text-muted-foreground leading-relaxed">

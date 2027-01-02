@@ -47,7 +47,7 @@ export default function Navigation({ sections }: { sections: Sections }) {
       ro.observe(ref.current);
     }
     return () => ro.disconnect();
-  }, []);
+  }, [setNavBarHeight]);
 
   const navItemInfo = (section: Sections[number]) => {
     return sectionNavigation(section, pathname, activeSection);
@@ -60,15 +60,15 @@ export default function Navigation({ sections }: { sections: Sections }) {
         initial={{ y: -20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.5, ease: "easeOut" }}
-        className="sticky w-full top-0 z-50 bg-surface-raised/60 backdrop-blur-md border-b border-border"
+        className="blackbox-nav sticky w-full top-0 z-50 bg-surface-raised/90 backdrop-blur-md border-b border-border"
       >
-        <nav className="max-w-3xl mx-auto px-6 h-14 flex items-center justify-between">
+        <nav className="blackbox-nav-inner mx-auto px-5 h-14 flex items-center justify-between">
           <LogoLink />
           {/* Desktop Menu */}
           <NavLinks
             sections={navSections}
             sectionNavigation={navItemInfo}
-            className="hidden md:flex items-center gap-8 text-sm"
+            className="hidden lg:flex items-center gap-6 text-sm font-mono"
           >
             <m.div
               layoutId="active-indicator"
@@ -79,7 +79,7 @@ export default function Navigation({ sections }: { sections: Sections }) {
                 damping: 30,
               }}
               style={{ originY: "0px" }}
-              className="absolute bottom-0 left-0 right-0 h-0.5 bg-foreground rounded-full"
+              className="absolute -bottom-1 left-0 right-0 h-0.5 bg-[var(--cyan)]"
             ></m.div>
           </NavLinks>
 
@@ -90,34 +90,40 @@ export default function Navigation({ sections }: { sections: Sections }) {
 
             {/* Mobile Menu Toggle */}
             <button
-              className="md:hidden relative text-muted-foreground hover:text-foreground focus:outline-none"
+              className="lg:hidden relative text-muted-foreground hover:text-foreground p-2"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              aria-label={locale === 'en' ? 'Open menu' : '打开菜单'}
+              type="button"
+              aria-expanded={isMenuOpen}
+              aria-controls="blackbox-mobile-menu"
+              aria-label={locale === 'en' ? 'Toggle menu' : '切换菜单'}
             >
               {isMenuOpen ? (
                 <X className="w-5 h-5" />
               ) : (
                 <Menu className="w-5 h-5" />
               )}
+            </button>
               {/* Mobile Menu */}
               <AnimatePresence>
                 {isMenuOpen && (
                   <m.nav
+                    id="blackbox-mobile-menu"
+                    onClick={() => setIsMenuOpen(false)}
                     aria-label={locale === 'en' ? 'Mobile menu' : '移动端菜单'}
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: "auto" }}
                     exit={{ opacity: 0, height: 0 }}
-                    className="md:hidden absolute right-1/2 top-1/2 bg-background border border-border px-6 py-4"
+                    className="lg:hidden absolute right-4 top-full bg-background border border-border px-6 py-4 shadow-lg"
                   >
                     <NavLinks
                       sections={navSections}
                       sectionNavigation={navItemInfo}
                       className="flex flex-col gap-3 text-sm"
                     ></NavLinks>
+                    <Link className="block mt-4 border-t border-border pt-3 text-sm" href={locale === 'en' ? '/resume' : '/zh-CN/resume'}>{copy.nav.resume}</Link>
                   </m.nav>
                 )}
               </AnimatePresence>
-            </button>
           </div>
         </nav>
       </m.header>

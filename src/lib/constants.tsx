@@ -49,8 +49,8 @@ export function getSections(locale: Locale) {
     : ['首页', '技术栈', '项目', '关于', '联系'];
   return defineSections([
     { id: 'hero', label: labels[0], component: HeroSection, props: { locale } },
-    { id: 'skills', label: labels[1], component: SkillsSection, props: { skills: skillsByLocale[locale] } },
     { id: 'projects', label: labels[2], path: locale === 'en' ? '/projects' : '/zh-CN/projects', component: ProjectsSection, props: { locale } },
+    { id: 'skills', label: labels[1], component: SkillsSection, props: { skills: skillsByLocale[locale] } },
     { id: 'about', label: labels[3], component: AboutSection, props: { locale } },
     { id: 'contact', label: labels[4], component: ContactSection, props: { locale } },
   ]);

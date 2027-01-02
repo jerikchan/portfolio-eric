@@ -7,9 +7,9 @@ export default function LogoLink() {
   return (
     <Link
       href={isChinese ? '/zh-CN' : '/'}
-      className="text-sm font-semibold tracking-tight text-foreground hover:opacity-70"
+      className="blackbox-logo text-sm font-semibold tracking-tight text-foreground hover:opacity-70"
     >
-      Eric Chan &#123; &#125;
+      <span aria-hidden="true">{"//"}</span> ERIC CHAN
     </Link>
   );
 }

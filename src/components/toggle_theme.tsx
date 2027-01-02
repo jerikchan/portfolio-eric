@@ -19,7 +19,7 @@ export default function ThemeToggleButton() {
   return (
     <button
       onClick={toggleThemeTransition}
-      aria-label="Cambiar modo oscuro"
+      aria-label="Toggle color theme"
       className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-raised transition-colors"
     >
       {resolvedTheme === "dark" ? (

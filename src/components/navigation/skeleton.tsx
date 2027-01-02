@@ -10,7 +10,7 @@ export function NavSkeleton({ sections }: { sections: Sections }) {
       className="sticky w-full top-0 z-50 bg-surface-raised/60 backdrop-blur-md border-b border-border"
       style={{ opacity: 0 }}
     >
-      <nav className="max-w-3xl mx-auto px-6 h-14 flex items-center justify-between">
+      <nav className="blackbox-nav-inner mx-auto px-5 h-14 flex items-center justify-between">
         <LogoLink />
         <NavLinks
           sections={sections}
